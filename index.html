@@ -64,7 +64,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 </head>
 <body>
 <header>
-  <img src="logo.jpeg" alt="ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
+  <img src="logo.jpeg" alt="โลโก้ ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
   <div><h1>รายงานผลการปฏิบัติของสายตรวจ</h1><p>ตำรวจภูธรจังหวัดปราจีนบุรี</p></div>
 </header>
 <div class="banner"><img src="banner.png" alt="" onerror="this.style.display='none'"></div>
@@ -99,7 +99,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
   <section class="s-top"><h2>แก้ไขข้อมูล - <span id="edU"></span></h2><div style="overflow:auto"><table id="tE"></table></div></section>
 </div>
 </main>
-<footer>ตำรวจปราจีนบุรี ยินดีรับใช้ และดูแลประชาชน<div style="font-size:.7rem;font-weight:400;opacity:.6">v7</div></footer>
+<footer>ตำรวจปราจีนบุรี ยินดีรับใช้ และดูแลประชาชน<div style="font-size:.7rem;font-weight:400;opacity:.6">v8</div></footer>
 
 <div id="camLay"><video id="vid" playsinline muted autoplay></video>
   <div id="camMsg"></div>
@@ -135,7 +135,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 // ===== ตั้งค่า: วาง URL ของ Apps Script Web App ตรงนี้ =====
-const API = 'https://script.google.com/macros/s/AKfycbw6t1iHlh7mAHiaFjb1TnHNOg9sVk8d4fsK370RWm9clUXBw259jxk4g3dll7-tV7-u/exec';
+const API = 'https://script.google.com/macros/s/AKfycbzpgkfexF_GTGj9CFVuBBJSZNaLskmqDRQM4kiMNDM2tfw55UjkQPgeG1hvatJ4XT2h/exec';
 // [lat, lng, zoom] - สภ.ที่ผู้ใช้ระบุพิกัดมาแล้ว 4 แห่ง ส่วนที่เหลือเป็นค่าประมาณ ปรับได้
 const UNITS = {
  'สภ.เมืองปราจีนบุรี':[14.0509,101.3728,13],'สภ.กบินทร์บุรี':[13.9980,101.7160,13],
@@ -162,7 +162,6 @@ const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Worl
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OSM'});
 L.control.layers({'ภาพดาวเทียม':sat,'แผนที่ถนน':osm}).addTo(map);
 lay=L.layerGroup().addTo(map);
-setUnit(cur);load();setTimeout(restoreDraft,0);
 
 function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));window.scrollTo(0,0);if(v==='vHome')setTimeout(()=>map.invalidateSize(),50);render()}
 function back(){if($('mapBox').classList.contains('full'))return fs();if(view!=='vHome')show('vHome')}
@@ -334,6 +333,9 @@ async function save(e){
  h.onpointerdown=e=>{if(e.target.tagName==='BUTTON')return;const r=m.getBoundingClientRect();m.style.transform='none';m.style.left=r.left+'px';m.style.top=r.top+'px';ox=e.clientX-r.left;oy=e.clientY-r.top;drag=true;h.setPointerCapture(e.pointerId)};
  h.onpointermove=e=>{if(drag){m.style.left=Math.max(0,e.clientX-ox)+'px';m.style.top=Math.max(0,e.clientY-oy)+'px'}};
  h.onpointerup=()=>drag=false})();
+
+// ----- เริ่มทำงาน (ต้องอยู่ท้ายสุด หลังประกาศตัวแปรทั้งหมดแล้ว) -----
+setUnit(cur);load();restoreDraft();
 </script>
 </body>
 </html>
