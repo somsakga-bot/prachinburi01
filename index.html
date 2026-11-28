@@ -64,7 +64,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 </head>
 <body>
 <header>
-  <img src="logo.jpeg" alt="ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
+  <img src="logo.jpeg" alt="โลโก้ ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
   <div><h1>รายงานผลการปฏิบัติของสายตรวจ</h1><p>ตำรวจภูธรจังหวัดปราจีนบุรี</p></div>
 </header>
 <div class="banner"><img src="banner.png" alt="" onerror="this.style.display='none'"></div>
@@ -99,7 +99,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
   <section class="s-top"><h2>แก้ไขข้อมูล - <span id="edU"></span></h2><div style="overflow:auto"><table id="tE"></table></div></section>
 </div>
 </main>
-<footer>ตำรวจปราจีนบุรี ยินดีรับใช้ และดูแลประชาชน<div style="font-size:.7rem;font-weight:400;opacity:.6">v8</div></footer>
+<footer>ตำรวจปราจีนบุรี ยินดีรับใช้ และดูแลประชาชน<div style="font-size:.7rem;font-weight:400;opacity:.6">v9</div></footer>
 
 <div id="camLay"><video id="vid" playsinline muted autoplay></video>
   <div id="camMsg"></div>
@@ -125,8 +125,8 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
       <div class="hint" id="dbg" style="color:#8c1c2b"></div>
       <div class="hint" id="gps">พิกัดจะบันทึกอัตโนมัติเมื่อถ่ายภาพ (สูงสุด 3 ภาพต่อจุด ภาพจะถูกย่อให้ต่ำกว่า 3 MB)</div>
     </div>
-    <label>ผลการตรวจสอบเหตุ (ระบุ)<textarea id="fRes" rows="2"></textarea></label>
-    <label>การจับกุม (ระบุ)<textarea id="fArr" rows="2"></textarea></label>
+    <label>ผลการตรวจสอบเหตุ (ระบุ)<select id="fResSel" class="ph"></select><textarea id="fRes" rows="2"></textarea></label>
+    <label>การจับกุม (ระบุ)<select id="fArrSel" class="ph"></select><textarea id="fArr" rows="2"></textarea></label>
     <button class="b-green" id="sv">บันทึกข้อมูล</button>
   </form>
 </div>
@@ -135,7 +135,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 // ===== ตั้งค่า: วาง URL ของ Apps Script Web App ตรงนี้ =====
-const API = 'https://script.google.com/macros/s/AKfycbxpiAf2DPOM895BaY7Dh3OEKv6xAj4Q5aLi_SjpYTSEt-vb-qVDfTgBKXyoBAlehz4O/exec';
+const API = 'https://script.google.com/macros/s/AKfycbzpgkfexF_GTGj9CFVuBBJSZNaLskmqDRQM4kiMNDM2tfw55UjkQPgeG1hvatJ4XT2h/exec';
 // [lat, lng, zoom] - สภ.ที่ผู้ใช้ระบุพิกัดมาแล้ว 4 แห่ง ส่วนที่เหลือเป็นค่าประมาณ ปรับได้
 const UNITS = {
  'สภ.เมืองปราจีนบุรี':[14.0509,101.3728,13],'สภ.กบินทร์บุรี':[13.9980,101.7160,13],
@@ -208,6 +208,26 @@ function fillSaved(){
 function pick(){const v=$('fSaved').value;if(v){const [n,t]=v.split('|');$('fName').value=n;$('fTel').value=t}}
 $('fSaved').onchange=pick;
 $('fType').onchange=()=>{const t=TYPES.find(t=>t[0]===$('fType').value);$('lDet').firstChild.textContent=t?t[1]:'ระบุ'};
+function phrases(key){
+  let loc=[];try{loc=JSON.parse(localStorage['ph_'+key]||'[]')}catch(_){}
+  const seen=new Set(),out=[];
+  [...loc,...DATA.slice().reverse().map(d=>d[key])].forEach(t=>{t=(t||'').trim();if(t&&!seen.has(t)){seen.add(t);out.push(t)}});
+  return out.slice(0,30);
+}
+function fillPhrases(){
+  [['result','fResSel','fRes'],['arrest','fArrSel','fArr']].forEach(([k,sel,ta])=>{
+    $(sel).innerHTML=opt('- เลือกข้อความที่เคยบันทึก -','')+phrases(k).map(t=>opt(t.length>60?t.slice(0,60)+'...':t,t)).join('');
+    $(sel).onchange=()=>{if($(sel).value){$(ta).value=$(sel).value;saveDraft()}};
+  });
+}
+function rememberPhrases(r){
+  [['result',r.result],['arrest',r.arrest]].forEach(([k,v])=>{
+    v=(v||'').trim();if(!v)return;
+    let a=[];try{a=JSON.parse(localStorage['ph_'+k]||'[]')}catch(_){}
+    a=[v,...a.filter(x=>x!==v)].slice(0,30);
+    try{localStorage['ph_'+k]=JSON.stringify(a)}catch(_){}
+  });
+}
 function openForm(id){
   editId=id||null;photos=[];gpos=null;$('f').reset();$('th').innerHTML='';
   $('fUnit').value=cur;$('mt').textContent=id?'แก้ไขข้อมูลรายงาน':'บันทึกรายงานการตรวจ';
@@ -218,7 +238,7 @@ function openForm(id){
     $('fPos').value=POS.includes(d.pos)?d.pos:(base||'');$('fPosX').style.display=base&&!POS.includes(d.pos)?'block':'none';if(base&&!POS.includes(d.pos))$('fPosX').value=d.pos;
     $('fName').value=d.name;$('fTel').value=d.tel;$('fRec').value=d.rec;$('fType').value=d.type;$('fDet').value=d.tdetail;$('fPlace').value=d.place;$('fRes').value=d.result;$('fArr').value=d.arrest;gpos=[+d.lat,+d.lng]}
   else $('fRec').value=localStorage.rec||'';
-  $('modal').classList.add('on');
+  fillPhrases();$('modal').classList.add('on');
 }
 const FL=['fUnit','fPos','fPosX','fName','fTel','fRec','fType','fDet','fPlace','fRes','fArr'];
 function saveDraft(){
@@ -323,7 +343,7 @@ async function save(e){
   try{
     const r=await post({act:editId?'upd':'add',id:editId,rec,pw:pw()});
     if(!r.ok){sessionStorage.removeItem('pw');alert(r.msg)}
-    else{localStorage.rec=rec.rec;closeForm();cur=rec.unit;await load();setUnit(cur)}
+    else{localStorage.rec=rec.rec;rememberPhrases(rec);closeForm();cur=rec.unit;await load();setUnit(cur)}
   }catch(x){alert('บันทึกไม่สำเร็จ ตรวจสอบสัญญาณอินเทอร์เน็ต')}
   $('sv').disabled=false;$('sv').textContent='บันทึกข้อมูล';
 }
