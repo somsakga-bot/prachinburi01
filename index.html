@@ -47,6 +47,12 @@ th{background:#f0f3f8}
 form{padding:14px;display:grid;gap:9px}
 label{font-weight:600;font-size:.9rem;display:grid;gap:3px}
 input,select,textarea{font:inherit;padding:8px;border:1px solid #b8c2d1;border-radius:8px;width:100%}
+#camLay{display:none;position:fixed;inset:0;background:#000;z-index:3000;flex-direction:column}
+#camLay.on{display:flex}
+#vid{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+#camMsg{color:#9cf0b0;text-align:center;padding:6px;min-height:30px}
+.camBar{display:flex;align-items:center;justify-content:space-around;padding:14px 10px 24px;background:#111;color:#fff}
+.shot{width:72px;height:72px;border-radius:50%;background:#fff;border:6px solid #ccc;padding:0}
 .vh{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .lbtn{display:inline-block;background:var(--blue);color:#fff;padding:9px 14px;border-radius:8px;cursor:pointer;font-weight:600}
 .thumbs img{width:80px;height:80px;object-fit:cover;border-radius:8px;margin:3px}
@@ -58,7 +64,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 </head>
 <body>
 <header>
-  <img src="logo.jpeg" alt="ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
+  <img src="logo.jpeg" alt="โลโก้ ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
   <div><h1>รายงานผลการปฏิบัติของสายตรวจ</h1><p>ตำรวจภูธรจังหวัดปราจีนบุรี</p></div>
 </header>
 <div class="banner"><img src="banner.png" alt="" onerror="this.style.display='none'"></div>
@@ -93,8 +99,11 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
   <section class="s-top"><h2>แก้ไขข้อมูล - <span id="edU"></span></h2><div style="overflow:auto"><table id="tE"></table></div></section>
 </div>
 </main>
-<footer>ตำรวจปราจีนบุรี ยินดีรับใช้ และดูแลประชาชน<div style="font-size:.7rem;font-weight:400;opacity:.6">v6</div></footer>
+<footer>ตำรวจปราจีนบุรี ยินดีรับใช้ และดูแลประชาชน<div style="font-size:.7rem;font-weight:400;opacity:.6">v7</div></footer>
 
+<div id="camLay"><video id="vid" playsinline muted autoplay></video>
+  <div id="camMsg"></div>
+  <div class="camBar"><button type="button" onclick="closeCam()">ปิดกล้อง</button><button type="button" class="shot" onclick="shoot()" aria-label="ถ่ายภาพ"></button><span id="camCnt"></span></div></div>
 <div id="modal" role="dialog" aria-label="ฟอร์มรายงาน">
   <div id="mh"><span id="mt">บันทึกรายงานการตรวจ</span><button type="button" onclick="closeForm()">ปิด</button></div>
   <form id="f" onsubmit="save(event)">
@@ -109,8 +118,9 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
     <label id="lDet">ระบุ<input id="fDet" required></label>
     <label>สถานที่<input id="fPlace" required></label>
     <div>
-      <label class="lbtn" for="cam" onclick="getPos()">บันทึกภาพ (เปิดกล้อง)</label>
-      <input id="cam" class="vh" type="file" accept="image/*" capture="environment">
+      <button type="button" class="b-blue" id="camBtn" onclick="openCam()">บันทึกภาพ (เปิดกล้อง)</button>
+      <label class="lbtn" for="cam" style="background:#667;font-weight:400">เลือกภาพจากเครื่อง</label>
+      <input id="cam" class="vh" type="file" accept="image/*">
       <div class="thumbs" id="th"></div>
       <div class="hint" id="dbg" style="color:#8c1c2b"></div>
       <div class="hint" id="gps">พิกัดจะบันทึกอัตโนมัติเมื่อถ่ายภาพ (สูงสุด 3 ภาพต่อจุด ภาพจะถูกย่อให้ต่ำกว่า 3 MB)</div>
@@ -125,7 +135,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 // ===== ตั้งค่า: วาง URL ของ Apps Script Web App ตรงนี้ =====
-const API = 'https://script.google.com/macros/s/AKfycbz4FJSMrXQuJY8OtlKl628aRGLkVtiTKwKUvrX8s97UToTRLkvkM33GAz1bZimv-9jR/exec';
+const API = 'https://script.google.com/macros/s/AKfycbzpgkfexF_GTGj9CFVuBBJSZNaLskmqDRQM4kiMNDM2tfw55UjkQPgeG1hvatJ4XT2h/exec';
 // [lat, lng, zoom] - สภ.ที่ผู้ใช้ระบุพิกัดมาแล้ว 4 แห่ง ส่วนที่เหลือเป็นค่าประมาณ ปรับได้
 const UNITS = {
  'สภ.เมืองปราจีนบุรี':[14.0509,101.3728,13],'สภ.กบินทร์บุรี':[13.9980,101.7160,13],
@@ -202,7 +212,7 @@ $('fType').onchange=()=>{const t=TYPES.find(t=>t[0]===$('fType').value);$('lDet'
 function openForm(id){
   editId=id||null;photos=[];gpos=null;$('f').reset();$('th').innerHTML='';
   $('fUnit').value=cur;$('mt').textContent=id?'แก้ไขข้อมูลรายงาน':'บันทึกรายงานการตรวจ';
-  $('cam').previousElementSibling.style.display=id?'none':'inline-block';
+  $('camBtn').style.display=id?'none':'inline-block';$('cam').previousElementSibling.style.display=id?'none':'inline-block';
   if(id){const d=DATA.find(x=>x.id===id);
     $('fUnit').value=d.unit;
     const base=POS.find(p=>p.includes('...')&&d.pos.startsWith(p.split('...')[0]));
@@ -228,7 +238,7 @@ function restoreDraft(){
   $('gps').textContent=gpos?`พิกัดดาวเทียม ${(+gpos[0]).toFixed(6)}, ${(+gpos[1]).toFixed(6)}`:'พิกัดจะบันทึกอัตโนมัติเมื่อถ่ายภาพ';
 }
 $('f').addEventListener('input',saveDraft);$('f').addEventListener('change',saveDraft);
-function closeForm(){$('modal').classList.remove('on');localStorage.removeItem('draft')}
+function closeForm(){closeCam();$('modal').classList.remove('on');localStorage.removeItem('draft')}
 const dbg=m=>{const e=$('dbg');if(e)e.textContent=m};
 window.addEventListener('error',e=>dbg('ข้อผิดพลาด: '+e.message));
 const raw=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
@@ -255,6 +265,32 @@ const onCam=async e=>{
   inp.value='';
 };
 $('cam').addEventListener('change',onCam);
+let stream=null;
+async function openCam(){
+  if(photos.length>=3)return alert('บันทึกภาพได้ไม่เกิน 3 ภาพต่อจุด');
+  getPos();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    $('vid').srcObject=stream;await $('vid').play().catch(()=>{});
+    $('camLay').classList.add('on');$('camCnt').textContent=photos.length+'/3';$('camMsg').textContent='';
+  }catch(err){
+    dbg('เปิดกล้องในหน้าเว็บไม่ได้ ('+(err.name||err.message)+') ใช้กล้องของเครื่องแทน');
+    $('cam').setAttribute('capture','environment');$('cam').click();
+  }
+}
+function closeCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;$('camLay').classList.remove('on')}
+function shoot(){
+  const v=$('vid');if(!v.videoWidth)return $('camMsg').textContent='กล้องยังไม่พร้อม รอสักครู่';
+  const sc=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
+  c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  let q=.85,d;do{d=c.toDataURL('image/jpeg',q);q-=.1}while(d.length*.75>2.8e6&&q>.3);
+  photos.push(d);
+  $('th').innerHTML=photos.map(p=>`<img src="${p}">`).join('');
+  dbg('เพิ่มภาพแล้ว '+photos.length+'/3 ('+Math.round(d.length*.75/1024)+' KB)');
+  saveDraft();$('camCnt').textContent=photos.length+'/3';
+  if(photos.length>=3)closeCam();else $('camMsg').textContent='บันทึกภาพที่ '+photos.length+' แล้ว ถ่ายต่อหรือกดปิดกล้อง';
+}
 function getPos(){
   if(gpos&&!editId)return Promise.resolve(gpos);
   const ask=hi=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:hi,timeout:hi?15000:20000,maximumAge:60000}):no());
