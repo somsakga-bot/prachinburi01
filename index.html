@@ -10,10 +10,10 @@
 :root{--navy:#12284c;--blue:#1f5fa8;--green:#1b7f3b;--orange:#c26a00;--violet:#6b3fa0;--bg:#eef2f7;--ink:#1b2430}
 *{box-sizing:border-box}
 body{margin:0;font-family:Sarabun,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 16px}
+header{background:#8c1c2b;color:#fff;display:flex;align-items:center;gap:14px;padding:10px 16px}
 header img{height:56px;width:auto}
 header h1{margin:0;font-size:1.25rem}header p{margin:0;font-size:.9rem;opacity:.8}
-.banner{background:linear-gradient(90deg,#12284c,#1f5fa8) center/cover}
+.banner{background:#8c1c2b}
 .banner img{display:block;width:100%;height:auto;max-height:200px;object-fit:cover;object-position:center}
 .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px 16px;background:#fff;position:sticky;top:0;z-index:500;border-bottom:1px solid #d5dce6}
 button{font:inherit;border:0;border-radius:8px;padding:9px 14px;color:#fff;background:#556;cursor:pointer}
@@ -47,6 +47,8 @@ th{background:#f0f3f8}
 form{padding:14px;display:grid;gap:9px}
 label{font-weight:600;font-size:.9rem;display:grid;gap:3px}
 input,select,textarea{font:inherit;padding:8px;border:1px solid #b8c2d1;border-radius:8px;width:100%}
+.vh{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.lbtn{display:inline-block;background:var(--blue);color:#fff;padding:9px 14px;border-radius:8px;cursor:pointer;font-weight:600}
 .thumbs img{width:80px;height:80px;object-fit:cover;border-radius:8px;margin:3px}
 .hint{font-size:.85rem;color:#556}
 footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weight:700;font-size:1.1rem}
@@ -56,7 +58,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 </head>
 <body>
 <header>
-  <img src="logo.jpeg" alt="ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
+  <img src="logo.jpeg" alt="โลโก้ ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
   <div><h1>รายงานผลการปฏิบัติของสายตรวจ</h1><p>ตำรวจภูธรจังหวัดปราจีนบุรี</p></div>
 </header>
 <div class="banner"><img src="banner.png" alt="" onerror="this.style.display='none'"></div>
@@ -107,8 +109,8 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
     <label id="lDet">ระบุ<input id="fDet" required></label>
     <label>สถานที่<input id="fPlace" required></label>
     <div>
-      <button type="button" class="b-blue" onclick="getPos();document.getElementById('cam').click()">บันทึกภาพ (เปิดกล้อง)</button>
-      <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+      <label class="lbtn" for="cam" onclick="getPos()">บันทึกภาพ (เปิดกล้อง)</label>
+      <input id="cam" class="vh" type="file" accept="image/*" capture="environment">
       <div class="thumbs" id="th"></div>
       <div class="hint" id="gps">พิกัดจะบันทึกอัตโนมัติเมื่อถ่ายภาพ (สูงสุด 3 ภาพต่อจุด ภาพจะถูกย่อให้ต่ำกว่า 3 MB)</div>
     </div>
@@ -122,7 +124,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 // ===== ตั้งค่า: วาง URL ของ Apps Script Web App ตรงนี้ =====
-const API = 'https://script.google.com/macros/s/AKfycbztLRWU-Vva0jg9WCIdGR_5njtgLlIqtJbi8OCD8xzHD_r2clO8Z6O-VGQwhuG50I-s/exec';
+const API = 'https://script.google.com/macros/s/AKfycbzpgkfexF_GTGj9CFVuBBJSZNaLskmqDRQM4kiMNDM2tfw55UjkQPgeG1hvatJ4XT2h/exec';
 // [lat, lng, zoom] - สภ.ที่ผู้ใช้ระบุพิกัดมาแล้ว 4 แห่ง ส่วนที่เหลือเป็นค่าประมาณ ปรับได้
 const UNITS = {
  'สภ.เมืองปราจีนบุรี':[14.0509,101.3728,13],'สภ.กบินทร์บุรี':[13.9980,101.7160,13],
@@ -149,7 +151,7 @@ const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Worl
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OSM'});
 L.control.layers({'ภาพดาวเทียม':sat,'แผนที่ถนน':osm}).addTo(map);
 lay=L.layerGroup().addTo(map);
-setUnit(cur);load();
+setUnit(cur);load();setTimeout(restoreDraft,0);
 
 function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));window.scrollTo(0,0);if(v==='vHome')setTimeout(()=>map.invalidateSize(),50);render()}
 function back(){if($('mapBox').classList.contains('full'))return fs();if(view!=='vHome')show('vHome')}
@@ -199,7 +201,7 @@ $('fType').onchange=()=>{const t=TYPES.find(t=>t[0]===$('fType').value);$('lDet'
 function openForm(id){
   editId=id||null;photos=[];gpos=null;$('f').reset();$('th').innerHTML='';
   $('fUnit').value=cur;$('mt').textContent=id?'แก้ไขข้อมูลรายงาน':'บันทึกรายงานการตรวจ';
-  $('cam').parentElement.style.display=id?'none':'block';
+  $('cam').previousElementSibling.style.display=id?'none':'inline-block';
   if(id){const d=DATA.find(x=>x.id===id);
     $('fUnit').value=d.unit;
     const base=POS.find(p=>p.includes('...')&&d.pos.startsWith(p.split('...')[0]));
@@ -208,7 +210,24 @@ function openForm(id){
   else $('fRec').value=localStorage.rec||'';
   $('modal').classList.add('on');
 }
-function closeForm(){$('modal').classList.remove('on')}
+const FL=['fUnit','fPos','fPosX','fName','fTel','fRec','fType','fDet','fPlace','fRes','fArr'];
+function saveDraft(){
+  if(editId||!$('modal').classList.contains('on'))return;
+  const v={};FL.forEach(i=>v[i]=$(i).value);
+  try{localStorage.draft=JSON.stringify({v,photos,gpos})}catch(_){try{localStorage.draft=JSON.stringify({v,photos:[],gpos})}catch(__){}}
+}
+function restoreDraft(){
+  let d;try{d=JSON.parse(localStorage.draft||'null')}catch(_){}
+  if(!d)return;
+  openForm();FL.forEach(i=>{if(d.v[i]!=null)$(i).value=d.v[i]});
+  $('fPosX').style.display=$('fPos').value.includes('...')?'block':'none';
+  $('fType').onchange();
+  photos=d.photos||[];gpos=d.gpos||null;
+  $('th').innerHTML=photos.map(p=>`<img src="${p}">`).join('');
+  $('gps').textContent=gpos?`พิกัดดาวเทียม ${(+gpos[0]).toFixed(6)}, ${(+gpos[1]).toFixed(6)}`:'พิกัดจะบันทึกอัตโนมัติเมื่อถ่ายภาพ';
+}
+$('f').addEventListener('input',saveDraft);$('f').addEventListener('change',saveDraft);
+function closeForm(){$('modal').classList.remove('on');localStorage.removeItem('draft')}
 $('cam').onchange=async e=>{
   const inp=e.target,f=inp.files&&inp.files[0];
   if(!f)return;
@@ -217,7 +236,7 @@ $('cam').onchange=async e=>{
   $('th').insertAdjacentHTML('beforeend','<span id="wait" class="hint">กำลังประมวลผลภาพ...</span>');
   try{photos.push(await shrink(f))}catch(err){alert('อ่านภาพไม่สำเร็จ กรุณาถ่ายใหม่อีกครั้ง')}
   inp.value='';
-  $('th').innerHTML=photos.map(p=>`<img src="${p}">`).join('');
+  $('th').innerHTML=photos.map(p=>`<img src="${p}">`).join('');saveDraft();
 };
 function getPos(){
   if(gpos&&!editId)return Promise.resolve(gpos);
@@ -231,7 +250,7 @@ async function shrink(file){
   catch(_){
     src=await new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=r.result};r.readAsDataURL(file)});
     w=src.naturalWidth;h=src.naturalHeight}
-  let sc=Math.min(1,1600/Math.max(w,h)),q=.85,d;const c=document.createElement('canvas');
+  let sc=Math.min(1,1280/Math.max(w,h)),q=.85,d;const c=document.createElement('canvas');
   for(;;){c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(src,0,0,c.width,c.height);d=c.toDataURL('image/jpeg',q);if(d.length*.75<2.8e6||q<.3)break;q-=.1;sc*=.85}
   return d}
 async function save(e){
