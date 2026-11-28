@@ -58,7 +58,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 </head>
 <body>
 <header>
-  <img src="logo.jpeg" alt="ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
+  <img src="logo.jpeg" alt="โลโก้ ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
   <div><h1>รายงานผลการปฏิบัติของสายตรวจ</h1><p>ตำรวจภูธรจังหวัดปราจีนบุรี</p></div>
 </header>
 <div class="banner"><img src="banner.png" alt="" onerror="this.style.display='none'"></div>
@@ -93,7 +93,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
   <section class="s-top"><h2>แก้ไขข้อมูล - <span id="edU"></span></h2><div style="overflow:auto"><table id="tE"></table></div></section>
 </div>
 </main>
-<footer>ตำรวจปราจีนบุรี ยินดีรับใช้ และดูแลประชาชน</footer>
+<footer>ตำรวจปราจีนบุรี ยินดีรับใช้ และดูแลประชาชน<div style="font-size:.7rem;font-weight:400;opacity:.6">v6</div></footer>
 
 <div id="modal" role="dialog" aria-label="ฟอร์มรายงาน">
   <div id="mh"><span id="mt">บันทึกรายงานการตรวจ</span><button type="button" onclick="closeForm()">ปิด</button></div>
@@ -112,6 +112,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
       <label class="lbtn" for="cam" onclick="getPos()">บันทึกภาพ (เปิดกล้อง)</label>
       <input id="cam" class="vh" type="file" accept="image/*" capture="environment">
       <div class="thumbs" id="th"></div>
+      <div class="hint" id="dbg" style="color:#8c1c2b"></div>
       <div class="hint" id="gps">พิกัดจะบันทึกอัตโนมัติเมื่อถ่ายภาพ (สูงสุด 3 ภาพต่อจุด ภาพจะถูกย่อให้ต่ำกว่า 3 MB)</div>
     </div>
     <label>ผลการตรวจสอบเหตุ (ระบุ)<textarea id="fRes" rows="2"></textarea></label>
@@ -124,7 +125,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 // ===== ตั้งค่า: วาง URL ของ Apps Script Web App ตรงนี้ =====
-const API = 'https://script.google.com/macros/s/AKfycbzScMr0YAeyyoZGz4rasbpZsZ4aH4wlcs4V3k_YSgNdiAEesSmX2m6aIeRO6WKXlUL0/exec';
+const API = 'https://script.google.com/macros/s/AKfycbzpgkfexF_GTGj9CFVuBBJSZNaLskmqDRQM4kiMNDM2tfw55UjkQPgeG1hvatJ4XT2h/exec';
 // [lat, lng, zoom] - สภ.ที่ผู้ใช้ระบุพิกัดมาแล้ว 4 แห่ง ส่วนที่เหลือเป็นค่าประมาณ ปรับได้
 const UNITS = {
  'สภ.เมืองปราจีนบุรี':[14.0509,101.3728,13],'สภ.กบินทร์บุรี':[13.9980,101.7160,13],
@@ -228,16 +229,32 @@ function restoreDraft(){
 }
 $('f').addEventListener('input',saveDraft);$('f').addEventListener('change',saveDraft);
 function closeForm(){$('modal').classList.remove('on');localStorage.removeItem('draft')}
-$('cam').onchange=async e=>{
-  const inp=e.target,f=inp.files&&inp.files[0];
-  if(!f)return;
-  if(photos.length>=3){inp.value='';return alert('บันทึกภาพได้ไม่เกิน 3 ภาพต่อจุด')}
+const dbg=m=>{const e=$('dbg');if(e)e.textContent=m};
+window.addEventListener('error',e=>dbg('ข้อผิดพลาด: '+e.message));
+const raw=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+const tmo=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('หมดเวลา')),ms))]);
+async function addPhoto(f){
+  dbg('ได้รับไฟล์ภาพ '+Math.round(f.size/1024)+' KB กำลังประมวลผล...');
+  if(photos.length>=3)return alert('บันทึกภาพได้ไม่เกิน 3 ภาพต่อจุด');
   getPos();
-  $('th').insertAdjacentHTML('beforeend','<span id="wait" class="hint">กำลังประมวลผลภาพ...</span>');
-  try{photos.push(await shrink(f))}catch(err){alert('อ่านภาพไม่สำเร็จ กรุณาถ่ายใหม่อีกครั้ง')}
+  let d;
+  try{d=await tmo(shrink(f),20000)}
+  catch(err){
+    dbg('ย่อภาพไม่สำเร็จ ('+err.message+') ใช้ไฟล์เดิม');
+    if(f.size<2.8e6)d=await raw(f);else return dbg('ภาพใหญ่เกินไปและย่อไม่ได้ กรุณาถ่ายใหม่')
+  }
+  photos.push(d);
+  $('th').innerHTML=photos.map(p=>`<img src="${p}">`).join('');
+  dbg('เพิ่มภาพแล้ว '+photos.length+'/3 ('+Math.round(d.length*.75/1024)+' KB)');
+  saveDraft();
+}
+const onCam=async e=>{
+  const inp=e.target,f=inp.files&&inp.files[0];
+  if(!f)return dbg('ไม่ได้รับไฟล์ภาพจากกล้อง กรุณาลองใหม่');
+  try{await addPhoto(f)}catch(err){dbg('ผิดพลาด: '+(err&&err.message||err))}
   inp.value='';
-  $('th').innerHTML=photos.map(p=>`<img src="${p}">`).join('');saveDraft();
 };
+$('cam').addEventListener('change',onCam);
 function getPos(){
   if(gpos&&!editId)return Promise.resolve(gpos);
   const ask=hi=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:hi,timeout:hi?15000:20000,maximumAge:60000}):no());
