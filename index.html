@@ -27,6 +27,8 @@ h2{margin:0 0 10px;font-size:1.1rem}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:#e4ebf5;color:var(--navy);padding:7px 11px;border-radius:20px}
 .chip.on{background:var(--navy);color:#fff}
+.ctl{display:grid;gap:10px;margin-bottom:10px}.ctl2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center}.ctl2 input{width:auto}
+h3{margin:8px 0;font-size:1rem;color:var(--navy)}
 .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .kpi div{background:#f2f7f3;border-radius:10px;padding:10px;text-align:center}
 .kpi b{display:block;font-size:1.6rem;color:var(--green)}
@@ -64,7 +66,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 </head>
 <body>
 <header>
-  <img src="logo.jpeg" alt="ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
+  <img src="logo.jpeg" alt="โลโก้ ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
   <div><h1>รายงานผลการปฏิบัติของสายตรวจ</h1><p>ตำรวจภูธรจังหวัดปราจีนบุรี</p></div>
 </header>
 <div class="banner"><img src="banner.png" alt="" onerror="this.style.display='none'"></div>
@@ -72,6 +74,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
   <button onclick="back()">ย้อนกลับ</button>
   <button class="b-green" onclick="openForm()">บันทึกรายงาน</button>
   <button class="b-or" onclick="show('vSum')">สรุปผลรวมทุกหน่วย</button>
+  <button class="b-green" onclick="openPer()">สรุปรายบุคคล วัน/สัปดาห์/เดือน</button>
   <button class="b-vio" onclick="show('vEdit')">แก้ไขข้อมูล</button>
   <button class="b-blue" onclick="window.print()">พิมพ์รายงาน</button>
 </div>
@@ -95,11 +98,29 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
   <section class="s-stat"><h2>สรุปผลการตรวจของทุกหน่วยรายงาน</h2><canvas id="chS"></canvas></section>
   <section><table id="tS"></table></section>
 </div>
+<div id="vPer" class="view">
+  <section class="s-stat">
+    <h2>สรุปผลการตรวจรายบุคคลของแต่ละ สภ.</h2>
+    <div class="noprint ctl">
+      <select id="pUnit" aria-label="หน่วยรายงาน"></select>
+      <div class="chips" id="pChips">
+        <button type="button" class="chip on" data-p="day">รายวัน</button>
+        <button type="button" class="chip" data-p="week">รายสัปดาห์</button>
+        <button type="button" class="chip" data-p="month">รายเดือน</button>
+      </div>
+      <div class="ctl2"><button type="button" onclick="shiftPer(-1)">&lt; ก่อนหน้า</button><input type="date" id="pDate" aria-label="เลือกวันที่"><button type="button" onclick="shiftPer(1)">ถัดไป &gt;</button></div>
+    </div>
+    <h3 id="pTitle"></h3>
+    <canvas id="chP"></canvas>
+    <div style="overflow:auto"><table id="tP"></table></div>
+    <div class="noprint ctl2" style="margin-top:12px"><button type="button" onclick="back()">ย้อนกลับ</button><button type="button" class="b-blue" onclick="window.print()">พิมพ์รายงาน</button></div>
+  </section>
+</div>
 <div id="vEdit" class="view">
   <section class="s-top"><h2>แก้ไขข้อมูล - <span id="edU"></span></h2><div style="overflow:auto"><table id="tE"></table></div></section>
 </div>
 </main>
-<footer>ตำรวจปราจีนบุรี ยินดีรับใช้ และดูแลประชาชน<div style="font-size:.7rem;font-weight:400;opacity:.6">v9</div></footer>
+<footer>ตำรวจปราจีนบุรี ยินดีรับใช้ และดูแลประชาชน<div style="font-size:.7rem;font-weight:400;opacity:.6">v10</div></footer>
 
 <div id="camLay"><video id="vid" playsinline muted autoplay></video>
   <div id="camMsg"></div>
@@ -135,7 +156,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 // ===== ตั้งค่า: วาง URL ของ Apps Script Web App ตรงนี้ =====
-const API = 'https://script.google.com/macros/s/AKfycby5W8lHjPGVPMb2w23geS-yfFQK0gyHWSpay8niCKj4fidn1blZBDHC7bkNeL7q4GPr/exec';
+const API = 'https://script.google.com/macros/s/AKfycbzpgkfexF_GTGj9CFVuBBJSZNaLskmqDRQM4kiMNDM2tfw55UjkQPgeG1hvatJ4XT2h/exec';
 // [lat, lng, zoom] - สภ.ที่ผู้ใช้ระบุพิกัดมาแล้ว 4 แห่ง ส่วนที่เหลือเป็นค่าประมาณ ปรับได้
 const UNITS = {
  'สภ.เมืองปราจีนบุรี':[14.0509,101.3728,13],'สภ.กบินทร์บุรี':[13.9980,101.7160,13],
@@ -186,6 +207,7 @@ function render(){
   chart('chU',m,'name');
   const units=Object.keys(UNITS);
   chart('chS',DATA,'unit',units);
+  renderPer();
   $('tS').innerHTML='<tr><th>หน่วย</th>'+TYPES.map(t=>`<th>${t[0]}</th>`).join('')+'<th>รวม</th></tr>'+units.map(u=>{const r=DATA.filter(d=>d.unit===u);return`<tr><td>${u}</td>`+TYPES.map(t=>`<td>${r.filter(d=>d.type===t[0]).length}</td>`).join('')+`<td><b>${r.length}</b></td></tr>`}).join('');
   $('tE').innerHTML='<tr><th>วันเวลา</th><th>การตรวจ</th><th>ผู้รายงาน</th><th>สถานที่</th><th class="noprint"></th></tr>'+m.slice().reverse().map(d=>`<tr><td>${esc(d.time)}</td><td>${esc(d.type)} ${esc(d.tdetail)}</td><td>${esc(d.name)}<br>${esc(d.pos)}</td><td>${esc(d.place)}</td><td class="noprint"><button class="b-blue" onclick="openForm('${d.id}')">แก้ไข</button> <button onclick="del('${d.id}')">ลบ</button></td></tr>`).join('');
 }
@@ -353,6 +375,37 @@ async function save(e){
  h.onpointerdown=e=>{if(e.target.tagName==='BUTTON')return;const r=m.getBoundingClientRect();m.style.transform='none';m.style.left=r.left+'px';m.style.top=r.top+'px';ox=e.clientX-r.left;oy=e.clientY-r.top;drag=true;h.setPointerCapture(e.pointerId)};
  h.onpointermove=e=>{if(drag){m.style.left=Math.max(0,e.clientX-ox)+'px';m.style.top=Math.max(0,e.clientY-oy)+'px'}};
  h.onpointerup=()=>drag=false})();
+
+
+// ----- สรุปรายบุคคล รายวัน/สัปดาห์/เดือน -----
+let per='day';
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const thDate=t=>{const [y,m,d]=t.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})};
+function perRange(){
+  const [y,m,d]=$('pDate').value.split('-').map(Number),dt=new Date(y,m-1,d);
+  if(per==='day')return[ymd(dt),ymd(dt)];
+  if(per==='week'){const w=(dt.getDay()+6)%7;return[ymd(new Date(y,m-1,d-w)),ymd(new Date(y,m-1,d-w+6))]}
+  return[ymd(new Date(y,m-1,1)),ymd(new Date(y,m,0))];
+}
+function shiftPer(n){
+  const [y,m,d]=$('pDate').value.split('-').map(Number);
+  $('pDate').value=ymd(per==='day'?new Date(y,m-1,d+n):per==='week'?new Date(y,m-1,d+7*n):new Date(y,m-1+n,1));
+  renderPer();
+}
+function openPer(){$('pUnit').value=cur;show('vPer')}
+function renderPer(){
+  if(!$('pDate').value)return;
+  const [a,b]=perRange(),u=$('pUnit').value;
+  const rows=DATA.filter(r=>r.unit===u&&(r.time||'').slice(0,10)>=a&&(r.time||'').slice(0,10)<=b);
+  $('pTitle').textContent=u+' - '+{day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[per]+' ('+thDate(a)+(a!==b?' ถึง '+thDate(b):'')+') รวม '+rows.length+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้');
+  chart('chP',rows,'name');
+  const names=[...new Set(rows.map(r=>r.name))];
+  $('tP').innerHTML='<tr><th>ผู้รายงาน</th>'+TYPES.map(t=>`<th>${t[0]}</th>`).join('')+'<th>รวม</th></tr>'+names.map(n=>{const x=rows.filter(r=>r.name===n);return`<tr><td>${esc(n)}<br><small>${esc(x[0].pos)}</small></td>`+TYPES.map(t=>`<td>${x.filter(r=>r.type===t[0]).length}</td>`).join('')+`<td><b>${x.length}</b></td></tr>`}).join('');
+}
+$('pUnit').innerHTML=Object.keys(UNITS).map(u=>opt(u)).join('');
+$('pDate').value=ymd(new Date());
+$('pUnit').onchange=renderPer;$('pDate').onchange=renderPer;
+document.querySelectorAll('#pChips .chip').forEach(b=>b.onclick=()=>{per=b.dataset.p;document.querySelectorAll('#pChips .chip').forEach(c=>c.classList.toggle('on',c===b));renderPer()});
 
 // ----- เริ่มทำงาน (ต้องอยู่ท้ายสุด หลังประกาศตัวแปรทั้งหมดแล้ว) -----
 setUnit(cur);load();restoreDraft();
