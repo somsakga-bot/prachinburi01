@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>รายงานผลการปฏิบัติของสายตรวจ ภ.จว.ปราจีนบุรี</title>
+<title>รายงานผลการปฏิบัติการออกตรวจ ภ.จว.ปราจีนบุรี</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
@@ -71,8 +71,8 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 <body>
 <div class="hero">
   <img class="bg" src="banner.png" alt="" onerror="this.style.display='none'">
-  <img class="logo" src="logo.jpeg" alt="โลโก้ ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
-  <div class="ttl"><h1>รายงานผลการปฏิบัติของสายตรวจ</h1><p>ตำรวจภูธรจังหวัดปราจีนบุรี</p></div>
+  <img class="logo" src="logo.jpeg" alt="ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
+  <div class="ttl"><h1>รายงานผลการปฏิบัติการออกตรวจ</h1><p>ตำรวจภูธรจังหวัดปราจีนบุรี</p></div>
 </div>
 <div class="bar">
   <button onclick="back()">ย้อนกลับ</button>
@@ -90,11 +90,11 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
     <div class="kpi"><div><b id="k1">0</b>รายงานทั้งหมดของหน่วย</div><div><b id="k2">0</b>รายงานวันนี้</div><div><b id="k3">0</b>ผู้รายงาน</div></div>
   </section>
   <section class="s-map">
-    <h2>แผนที่สถานการณ์การตรวจ</h2>
+    <h2>แผนที่สถานการณ์ การออกตรวจในพื้นที่</h2>
     <div id="mapBox"><button id="fsBtn" onclick="fs()">ขยายเต็มจอ</button><div id="map"></div></div>
   </section>
   <section class="s-stat">
-    <h2>สถิติการรายงานของผู้รายงานแต่ละคน - <span id="stU"></span></h2>
+    <h2>สถิติการรายงานของผู้รายงานแต่ละราย - <span id="stU"></span></h2>
     <canvas id="chU"></canvas>
   </section>
 </div>
@@ -162,7 +162,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 // ===== ตั้งค่า: วาง URL ของ Apps Script Web App ตรงนี้ =====
-const API = 'https://script.google.com/macros/s/AKfycbzpgkfexF_GTGj9CFVuBBJSZNaLskmqDRQM4kiMNDM2tfw55UjkQPgeG1hvatJ4XT2h/exec';
+const API = 'https://script.google.com/macros/s/AKfycbwBn3gp1uf_PDMD4x25nuZYmhX0nIzWrsebU8_Zx-U7BTAH_IKPhdLaIXWyv3rwMMSo/exec';
 // [lat, lng, zoom] - สภ.ที่ผู้ใช้ระบุพิกัดมาแล้ว 4 แห่ง ส่วนที่เหลือเป็นค่าประมาณ ปรับได้
 const UNITS = {
  'สภ.เมืองปราจีนบุรี':[14.0509,101.3728,13],'สภ.กบินทร์บุรี':[13.9980,101.7160,13],
