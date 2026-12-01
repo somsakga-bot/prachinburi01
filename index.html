@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>รายงานผลการปฏิบัติการออกตรวจ ภ.จว.ปราจีนบุรี</title>
+<title>รายงานผลการปฏิบัติของสายตรวจ ภ.จว.ปราจีนบุรี</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
@@ -26,6 +26,7 @@ main{max-width:1100px;margin:0 auto;padding:14px}
 section{background:#fff;border-radius:12px;padding:14px;margin-bottom:16px;border-top:5px solid var(--blue)}
 section.s-map{border-color:#0e8a8a}section.s-gal{border-color:#8c1c2b}section.s-stat{border-color:var(--orange)}section.s-top{border-color:var(--green)}
 h2{margin:0 0 10px;font-size:1.1rem}
+section.s-top h2{text-align:center}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:#e4ebf5;color:var(--navy);padding:7px 11px;border-radius:20px}
 .chips.u4{justify-content:center;max-width:640px;margin:0 auto}.chips.u4 .chip{width:calc((100% - 12px)/3);text-align:center;padding:9px 4px}
@@ -71,6 +72,7 @@ input,select,textarea{font:inherit;padding:8px;border:1px solid #b8c2d1;border-r
 #vid{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
 #camMsg{color:#9cf0b0;text-align:center;padding:6px;min-height:30px}
 .camBar{display:flex;align-items:center;justify-content:space-around;padding:14px 10px 24px;background:#111;color:#fff}
+.camBar button{padding:10px 12px}
 .shot{width:72px;height:72px;border-radius:50%;background:#fff;border:6px solid #ccc;padding:0}
 .vh{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .lbtn{display:inline-block;background:var(--blue);color:#fff;padding:9px 14px;border-radius:8px;cursor:pointer;font-weight:600}
@@ -84,7 +86,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 <body>
 <div class="hero">
   <img class="bg" src="banner.png" alt="" onerror="this.style.display='none'">
-  <img class="logo" src="logo.jpeg" alt="ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
+  <img class="logo" src="logo.jpeg" alt="โลโก้ ภ.จว.ปราจีนบุรี" onerror="this.style.display='none'">
   <div class="ttl"><h1>รายงานผลการปฏิบัติของสายตรวจ</h1><p>ตำรวจภูธรจังหวัดปราจีนบุรี</p></div>
 </div>
 <div class="bar">
@@ -107,7 +109,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
     <div id="mapBox"><button id="fsBtn" onclick="fs()">ขยายเต็มจอ</button><div id="map"></div></div>
   </section>
   <section class="s-stat">
-    <h2>สถิติการรายงานของผู้รายงานแต่ละราย - <span id="stU"></span></h2>
+    <h2>สถิติการรายงานของผู้รายงานแต่ละคน - <span id="stU"></span></h2>
     <canvas id="chU"></canvas>
     <h3>จำนวนครั้งการตรวจตามหัวข้อย่อย (ทั้งหมด)</h3>
     <div style="overflow:auto"><table id="tU2"></table></div>
@@ -148,12 +150,12 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
   <section class="s-top"><h2>แก้ไขข้อมูล - <span id="edU"></span></h2><div style="overflow:auto"><table id="tE"></table></div></section>
 </div>
 </main>
-<footer>ตำรวจปราจีนบุรี ยินดีรับใช้ และดูแลประชาชน<div style="font-size:.7rem;font-weight:400;opacity:.6">v15</div></footer>
+<footer>ตำรวจปราจีนบุรี ยินดีรับใช้ และดูแลประชาชน<div style="font-size:.7rem;font-weight:400;opacity:.6">v19</div></footer>
 
 <div id="lb" role="dialog" aria-label="ดูภาพขยาย" onclick="if(event.target===this)closeLb()"><img id="lbi" alt="ภาพขยาย"><div id="lbc"></div><div class="nav"><button type="button" onclick="lbStep(-1)">&lt; ก่อนหน้า</button><button type="button" onclick="closeLb()">ปิด</button><button type="button" onclick="lbStep(1)">ถัดไป &gt;</button></div></div>
 <div id="camLay"><video id="vid" playsinline muted autoplay></video>
   <div id="camMsg"></div>
-  <div class="camBar"><button type="button" onclick="closeCam()">ปิดกล้อง</button><button type="button" class="shot" onclick="shoot()" aria-label="ถ่ายภาพ"></button><span id="camCnt"></span></div></div>
+  <div class="camBar"><button type="button" onclick="closeCam()">ปิดกล้อง</button><button type="button" id="flipBtn" onclick="flipCam()">สลับกล้อง</button><button type="button" class="shot" onclick="shoot()" aria-label="ถ่ายภาพ"></button><span id="camCnt"></span></div></div>
 <div id="modal" role="dialog" aria-label="ฟอร์มรายงาน">
   <div id="mh"><span id="mt">บันทึกรายงานการตรวจ</span><button type="button" onclick="closeForm()">ปิด</button></div>
   <form id="f" onsubmit="save(event)">
@@ -170,8 +172,6 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
     <label>สถานที่<input id="fPlace" required></label>
     <div>
       <button type="button" class="b-blue" id="camBtn" onclick="openCam()">บันทึกภาพ (เปิดกล้อง)</button>
-      <label class="lbtn" for="cam" style="background:#667;font-weight:400">เลือกภาพจากเครื่อง</label>
-      <input id="cam" class="vh" type="file" accept="image/*">
       <div class="thumbs" id="th"></div>
       <div class="hint" id="dbg" style="color:#8c1c2b"></div>
       <label>เลขพิกัด (อัตโนมัติ)<input id="fCoord" readonly placeholder="ได้อัตโนมัติเมื่อเปิดกล้อง"></label>
@@ -312,7 +312,7 @@ function rememberPhrases(r){
 function openForm(id){
   editId=id||null;photos=[];gpos=null;$('f').reset();applyType();$('th').innerHTML='';
   $('fUnit').value=cur;$('mt').textContent=id?'แก้ไขข้อมูลรายงาน':'บันทึกรายงานการตรวจ';
-  $('camBtn').style.display=id?'none':'inline-block';$('cam').previousElementSibling.style.display=id?'none':'inline-block';
+  $('camBtn').style.display=id?'none':'inline-block';
   if(id){const d=DATA.find(x=>x.id===id);
     $('fUnit').value=d.unit;
     const base=POS.find(p=>p.includes('...')&&d.pos.startsWith(p.split('...')[0]));
@@ -343,42 +343,31 @@ const dbg=m=>{const e=$('dbg');if(e)e.textContent=m};
 window.addEventListener('error',e=>dbg('ข้อผิดพลาด: '+e.message));
 const raw=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
 const tmo=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('หมดเวลา')),ms))]);
-async function addPhoto(f){
-  dbg('ได้รับไฟล์ภาพ '+Math.round(f.size/1024)+' KB กำลังประมวลผล...');
-  if(photos.length>=4)return alert('บันทึกภาพได้ไม่เกิน 4 ภาพต่อจุด');
-  getPos();
-  let d;
-  try{d=await tmo(shrink(f),20000)}
-  catch(err){
-    dbg('ย่อภาพไม่สำเร็จ ('+err.message+') ใช้ไฟล์เดิม');
-    if(f.size<2.8e6)d=await raw(f);else return dbg('ภาพใหญ่เกินไปและย่อไม่ได้ กรุณาถ่ายใหม่')
-  }
-  photos.push(d);
-  $('th').innerHTML=photos.map(p=>`<img src="${p}">`).join('');
-  dbg('เพิ่มภาพแล้ว '+photos.length+'/4 ('+Math.round(d.length*.75/1024)+' KB)');
-  saveDraft();
+
+let stream=null,facing='environment';
+async function startStream(){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  $('vid').srcObject=stream;await $('vid').play().catch(()=>{});
+  $('vid').style.transform=facing==='user'?'scaleX(-1)':'none';
+  $('camMsg').textContent=facing==='user'?'กล้องหน้า':'กล้องหลัง';
 }
-const onCam=async e=>{
-  const inp=e.target,f=inp.files&&inp.files[0];
-  if(!f)return dbg('ไม่ได้รับไฟล์ภาพจากกล้อง กรุณาลองใหม่');
-  try{await addPhoto(f)}catch(err){dbg('ผิดพลาด: '+(err&&err.message||err))}
-  inp.value='';
-};
-$('cam').addEventListener('change',onCam);
-let stream=null;
+async function flipCam(){
+  const old=facing;facing=facing==='user'?'environment':'user';
+  try{await startStream()}
+  catch(e){facing=old;try{await startStream()}catch(_){}$('camMsg').textContent='สลับกล้องไม่ได้ (เครื่องอาจมีกล้องเดียวหรือไม่อนุญาต)'}
+}
 async function openCam(){
   if(photos.length>=4)return alert('บันทึกภาพได้ไม่เกิน 4 ภาพต่อจุด');
   getPos();
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
-    $('vid').srcObject=stream;await $('vid').play().catch(()=>{});
-    $('camLay').classList.add('on');$('camCnt').textContent=photos.length+'/4';$('camMsg').textContent='';
+    await startStream();
+    $('camLay').classList.add('on');$('camCnt').textContent=photos.length+'/4';
   }catch(err){
-    dbg('เปิดกล้องในหน้าเว็บไม่ได้ ('+(err.name||err.message)+') ใช้กล้องของเครื่องแทน');
-    $('cam').setAttribute('capture','environment');$('cam').click();
+    dbg('เปิดกล้องไม่ได้ ('+(err.name||err.message)+') กรุณาอนุญาตการใช้กล้องของเว็บนี้ในเบราว์เซอร์ แล้วลองใหม่');
   }
 }
-function closeCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;$('camLay').classList.remove('on')}
+function closeCam(){facing='environment';if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;$('camLay').classList.remove('on')}
 function shoot(){
   const v=$('vid');if(!v.videoWidth)return $('camMsg').textContent='กล้องยังไม่พร้อม รอสักครู่';
   const sc=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
@@ -424,7 +413,7 @@ async function save(e){
   if(!gpos)return alert('ยังอ่านพิกัดไม่ได้ กรุณาเปิด GPS ในโทรศัพท์ และกด "อนุญาต" การเข้าถึงตำแหน่งของเว็บนี้ แล้วลองใหม่');
   if(!editId){
     const last=DATA.filter(d=>d.unit===$('fUnit').value&&d.rec===$('fRec').value).pop();
-    if(last&&(Date.now()-new Date(last.time.replace(' ','T')+'+07:00'))<300000)return alert('ต้องเว้นระยะการบันทึกอย่างน้อย 5 นาที');
+    if(last&&(Date.now()-new Date(last.time.replace(' ','T')+'+07:00'))<120000)return alert('ต้องเว้นระยะการบันทึกอย่างน้อย 2 นาที');
   }
   const p=$('fPos').value.includes('...')&&$('fPosX').value?$('fPosX').value:$('fPos').value;
   const rec={unit:$('fUnit').value,pos:p,name:$('fName').value,tel:$('fTel').value,rec:$('fRec').value,type:$('fType').value,sub:$('fSub').value,tdetail:$('fDet').value,place:$('fPlace').value,lat:gpos[0],lng:gpos[1],result:$('fRes').value,arrest:$('fArr').value,geo:$('fGeo').value,photos};
