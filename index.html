@@ -94,6 +94,9 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 /* ชื่อ สภ. ที่รายงานล่าสุด กระพริบสีแดง 15 นาที */
 @keyframes gblink{0%,100%{color:#e00000;opacity:1}50%{color:#e00000;opacity:.15}}
 .gblink{color:#e00000;animation:gblink 1s step-end infinite;animation-timing-function:ease-in-out}
+/* หมุดแดง 10 ลำดับล่าสุด กระพริบ 30 นาที */
+@keyframes pinblink{0%,100%{opacity:1;box-shadow:0 0 10px 4px #ff2a2a}50%{opacity:.2;box-shadow:0 0 4px #000}}
+.pin.pinblink{animation:pinblink 1s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -269,9 +272,11 @@ function render(){
   $('k1').textContent=m.length;$('k2').textContent=m.filter(d=>(d.time||'').startsWith(today)).length;$('k3').textContent=new Set(m.map(d=>d.name)).size;
   $('stU').textContent=cur;$('edU').textContent=cur;
   lay.clearLayers();
+  const top10=new Set(m.filter(d=>+d.lat&&+d.lng).map((d,k)=>[d,k]).sort((a,b)=>tms(b[0].time)-tms(a[0].time)||b[1]-a[1]).slice(0,10).map(x=>x[0]));
   m.forEach(d=>{const la=+d.lat,ln=+d.lng;if(!la||!ln)return;
+    const pb=top10.has(d)&&pinFresh(d.time);
     const ph=[d.p1,d.p2,d.p3,d.p4].filter(Boolean).map(p=>`<a href="${esc(p)}" target="_blank"><img src="${esc(p)}"></a>`).join('');
-    L.marker([la,ln],{icon:L.divIcon({className:'',html:'<span class="pin"></span>',iconSize:[20,20],iconAnchor:[10,20]})}).addTo(lay)
+    L.marker([la,ln],{icon:L.divIcon({className:'',html:'<span class="pin'+(pb?' pinblink" data-t="'+esc(d.time):'')+'"></span>',iconSize:[20,20],iconAnchor:[10,20]})}).addTo(lay)
      .bindPopup(`<div class="pop"><b>${esc(d.type)}${d.sub?' › '+esc(d.sub):''}</b> ${esc(d.tdetail)}<br>${esc(d.name)} (${esc(d.pos)})<br>${esc(d.place)}<br>${d.geo?'สถานที่ถ่ายภาพ: '+esc(d.geo)+'<br>':''}${esc(d.time)}<br>ผลตรวจ: ${esc(d.result)||'-'}<br>จับกุม: ${esc(d.arrest)||'-'}<br>${ph}</div>`)});
   chart('chU',m,'name');$('tU2').innerHTML=subTable(m);
   const units=Object.keys(UNITS);
@@ -521,6 +526,8 @@ document.querySelectorAll('#pChips .chip').forEach(b=>b.onclick=()=>{per=b.datas
 // ----- แกลเลอรีภาพ -----
 let GAL=[],galOpen=false,lbIdx=0,lbPh=0;
 const galPer=()=>innerWidth>700?5:2;
+const pinFresh=t=>{const x=tms(t);return x&&Date.now()-x<1800000&&Date.now()-x>-60000};
+setInterval(()=>{document.querySelectorAll('.pinblink').forEach(p=>{if(!pinFresh(p.dataset.t))p.classList.remove('pinblink')})},5000);
 const galFresh=d=>{const t=tms(d.time);return t&&Date.now()-t<900000&&Date.now()-t>-60000};
 setInterval(()=>{document.querySelectorAll('.gblink').forEach(b=>{if(!galFresh({time:b.dataset.t}))b.classList.remove('gblink')})},5000);
 function renderGal(){
