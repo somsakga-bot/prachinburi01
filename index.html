@@ -81,6 +81,12 @@ input,select,textarea{font:inherit;padding:8px;border:1px solid #b8c2d1;border-r
 footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weight:700;font-size:1.1rem}
 @media(max-width:600px){header h1{font-size:1rem}.kpi b{font-size:1.2rem}#mapBox{height:340px}}
 @media print{.gcard.hid{display:block}.bar,#modal,#fsBtn,.noprint{display:none!important}.hero{height:130px}body{background:#fff}section{break-inside:avoid}}
+/* สีตัวหนังสือหน้าสรุปรายบุคคล */
+#tP .c-name,#tP th.c-name,#tP2 .c-name,#tP2 th.c-name{color:#0b3d91}
+#tP .c-name small{color:#0b3d91}
+#tP .c-tot,#tP .c-tot b{color:#d00000;font-weight:700}
+#tP .c-grn,#tP th.c-grn{color:#1b7f3b;font-weight:700}
+#tP2 b,#tP2 .c-grn,#tP2 th.c-grn{color:#1b7f3b}
 </style>
 </head>
 <body>
@@ -454,9 +460,10 @@ function renderPer(){
   const [a,b]=perRange(),u=$('pUnit').value;
   const rows=DATA.filter(r=>r.unit===u&&(r.time||'').slice(0,10)>=a&&(r.time||'').slice(0,10)<=b);
   $('pTitle').textContent=u+' - '+{day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[per]+' ('+thDate(a)+(a!==b?' ถึง '+thDate(b):'')+') รวม '+rows.length+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้');
-  chart('chP',rows,'name');$('tP2').innerHTML=subTable(rows);
+  chart('chP',rows,'name');$('tP2').innerHTML=subTable(rows);document.querySelectorAll('#tP2 tr').forEach(tr=>{const c=tr.children[0];if(c&&tr.children.length>1)c.classList.add('c-name')});
   const names=[...new Set(rows.map(r=>r.name))];
-  $('tP').innerHTML='<tr><th>ผู้รายงาน</th>'+TYPES.map(t=>`<th>${t[0]}</th>`).join('')+'<th>รวม</th></tr>'+names.map(n=>{const x=rows.filter(r=>r.name===n);return`<tr><td>${esc(n)}<br><small>${esc(x[0].pos)}</small></td>`+TYPES.map(t=>`<td>${x.filter(r=>r.type===t[0]).length}</td>`).join('')+`<td><b>${x.length}</b></td></tr>`}).join('');
+  const gc=i=>i>=6?' class="c-grn"':'';
+  $('tP').innerHTML='<tr><th class="c-name">ผู้รายงาน</th>'+TYPES.map((t,i)=>`<th${gc(i)}>${t[0]}</th>`).join('')+'<th>รวม</th></tr>'+names.map(n=>{const x=rows.filter(r=>r.name===n);return`<tr><td class="c-name">${esc(n)}<br><small>${esc(x[0].pos)}</small></td>`+TYPES.map((t,i)=>`<td${gc(i)}>${x.filter(r=>r.type===t[0]).length}</td>`).join('')+`<td class="c-tot"><b>${x.length}</b></td></tr>`}).join('');
 }
 $('pUnit').innerHTML=Object.keys(UNITS).map(u=>opt(u)).join('');
 $('pDate').value=ymd(new Date());
