@@ -91,6 +91,9 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 #tS .c-unit{color:#80b7a2;font-weight:700}
 #tS .c-grn,#tS th.c-grn{color:#1b7f3b;font-weight:700}
 #tS .c-red,#tS th.c-red,#tS .c-red b,#tS tr.tot td{color:#e00000;font-weight:700}
+/* ชื่อ สภ. ที่รายงานล่าสุด กระพริบสีแดง 5 นาที */
+@keyframes gblink{0%,100%{color:#e00000;opacity:1}50%{color:#e00000;opacity:.15}}
+.gblink{color:#e00000;animation:gblink 1s step-end infinite;animation-timing-function:ease-in-out}
 </style>
 </head>
 <body>
@@ -516,15 +519,17 @@ document.querySelectorAll('#pChips .chip').forEach(b=>b.onclick=()=>{per=b.datas
 // ----- แกลเลอรีภาพ -----
 let GAL=[],galOpen=false,lbIdx=0,lbPh=0;
 const galPer=()=>innerWidth>700?5:2;
+const galFresh=d=>{const t=new Date(String(d.time||'').replace(' ','T')+'+07:00').getTime();return t&&Date.now()-t<300000};
+setInterval(()=>{const b=$('gBlink');if(b&&!galFresh({time:b.dataset.t}))b.classList.remove('gblink')},5000);
 function renderGal(){
   const u=$('gUnit').value;
-  GAL=DATA.filter(d=>(!u||d.unit===u)&&[d.p1,d.p2,d.p3,d.p4].some(Boolean)).sort((a,b)=>(b.time||'').localeCompare(a.time||'')).slice(0,200);
+  GAL=DATA.filter(d=>(!u||d.unit===u)&&[d.p1,d.p2,d.p3,d.p4].some(Boolean)).map((d,k)=>[d,k]).sort((a,b)=>(b[0].time||'').localeCompare(a[0].time||'')||b[1]-a[1]).map(x=>x[0]).slice(0,200);
   const lim=galPer()*4;
   $('gal').innerHTML=GAL.map((d,i)=>{
     const ph=[d.p1,d.p2,d.p3,d.p4].filter(Boolean);
     const la=(+d.lat).toFixed(6),ln=(+d.lng).toFixed(6);
     return `<div class="gcard${!galOpen&&i>=lim?' hid':''}"><div class="gimgs">${ph.slice(0,2).map((p,j)=>`<img src="${esc(p)}" alt="ภาพการตรวจ" loading="lazy" onclick="openLb(${i},${j})" onerror="this.style.display='none'">`).join('')}</div>
-    <div class="gt"><b>${esc(d.unit)}</b><br>${esc(d.time)}<br>${esc(d.type)}${d.sub?' › '+esc(d.sub):''} ${esc(d.tdetail)}<br>ผู้รายงาน: ${esc(d.name)}<br>สถานที่: ${esc(d.place)}${d.geo?'<br>'+esc(d.geo):''}<br>พิกัด: <a href="https://www.google.com/maps?q=${la},${ln}" target="_blank" rel="noopener">${la}, ${ln}</a></div></div>`}).join('');
+    <div class="gt"><b${i===0&&galFresh(d)?' class="gblink" id="gBlink" data-t="'+esc(d.time)+'"':''}>${esc(d.unit)}</b><br>${esc(d.time)}<br>${esc(d.type)}${d.sub?' › '+esc(d.sub):''} ${esc(d.tdetail)}<br>ผู้รายงาน: ${esc(d.name)}<br>สถานที่: ${esc(d.place)}${d.geo?'<br>'+esc(d.geo):''}<br>พิกัด: <a href="https://www.google.com/maps?q=${la},${ln}" target="_blank" rel="noopener">${la}, ${ln}</a></div></div>`}).join('');
   $('gNone').style.display=GAL.length?'none':'block';
   const m=$('gMore');m.style.display=GAL.length>lim?'inline-block':'none';
   m.textContent=galOpen?'ซ่อนรายการเก่า (เลื่อนกลับขึ้น)':'ดูรายการเพิ่มเติม ('+(GAL.length-lim)+' รายการ)';
