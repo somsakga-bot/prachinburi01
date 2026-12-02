@@ -234,6 +234,8 @@ const TYPES=[
  ['ป้องกันเหตุเกี่ยวกับชีวิตและทรัพย์สิน','รายละเอียด (ถ้ามี)',['ว.10 ทิ้งทุ่นจุดเสี่ยง','ตรวจสอบกล้อง cctv','ทำประวัติกลุ่มเสี่ยง','ตรวจยึดรถต้องสงสัย','ปิดล้อมตรวจค้น','ตีวงสุรา'],false,'ป้องกันเหตุเกี่ยวกับชีวิตและทรัพย์สิน']
 ];
 const COL=['#1f5fa8','#1b7f3b','#c26a00','#6b3fa0','#d62839','#0e8a8a','#8a6d00','#d6336c','#495057'];
+// แปลงวันเวลา (ชั่วโมงอาจไม่มีเลข 0 นำหน้า เช่น 9:58:49) เป็น ms โดยถือเป็นเวลาไทย +07:00
+const tms=t=>{const m=String(t||'').match(/(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?Date.UTC(+m[1],m[2]-1,+m[3],m[4]-7,+m[5],+(m[6]||0)):0};
 let DATA=[],cur=Object.keys(UNITS)[0],map,lay,charts={},photos=[],gpos=null,editId=null,view='vHome';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -439,7 +441,7 @@ async function save(e){
   if(!gpos)return alert('ยังอ่านพิกัดไม่ได้ กรุณาเปิด GPS ในโทรศัพท์ และกด "อนุญาต" การเข้าถึงตำแหน่งของเว็บนี้ แล้วลองใหม่');
   if(!editId){
     const last=DATA.filter(d=>d.unit===$('fUnit').value&&d.rec===$('fRec').value).pop();
-    if(last&&(Date.now()-new Date(last.time.replace(' ','T')+'+07:00'))<120000)return alert('ต้องเว้นระยะการบันทึกอย่างน้อย 2 นาที');
+    if(last&&(Date.now()-tms(last.time))<120000)return alert('ต้องเว้นระยะการบันทึกอย่างน้อย 2 นาที');
   }
   const p=$('fPos').value.includes('...')&&$('fPosX').value?$('fPosX').value:$('fPos').value;
   const rec={unit:$('fUnit').value,pos:p,name:$('fName').value,tel:$('fTel').value,rec:$('fRec').value,type:$('fType').value,sub:$('fSub').value,tdetail:$('fDet').value,place:$('fPlace').value,lat:gpos[0],lng:gpos[1],result:$('fRes').value,arrest:$('fArr').value,geo:$('fGeo').value,photos};
@@ -519,11 +521,11 @@ document.querySelectorAll('#pChips .chip').forEach(b=>b.onclick=()=>{per=b.datas
 // ----- แกลเลอรีภาพ -----
 let GAL=[],galOpen=false,lbIdx=0,lbPh=0;
 const galPer=()=>innerWidth>700?5:2;
-const galFresh=d=>{const t=new Date(String(d.time||'').replace(' ','T')+'+07:00').getTime();return t&&Date.now()-t<300000};
+const galFresh=d=>{const t=tms(d.time);return t&&Date.now()-t<300000&&Date.now()-t>-60000};
 setInterval(()=>{const b=$('gBlink');if(b&&!galFresh({time:b.dataset.t}))b.classList.remove('gblink')},5000);
 function renderGal(){
   const u=$('gUnit').value;
-  GAL=DATA.filter(d=>(!u||d.unit===u)&&[d.p1,d.p2,d.p3,d.p4].some(Boolean)).map((d,k)=>[d,k]).sort((a,b)=>(b[0].time||'').localeCompare(a[0].time||'')||b[1]-a[1]).map(x=>x[0]).slice(0,2000);
+  GAL=DATA.filter(d=>(!u||d.unit===u)&&[d.p1,d.p2,d.p3,d.p4].some(Boolean)).map((d,k)=>[d,k]).sort((a,b)=>tms(b[0].time)-tms(a[0].time)||b[1]-a[1]).map(x=>x[0]).slice(0,2000);
   const lim=galPer()*4;
   $('gal').innerHTML=GAL.map((d,i)=>{
     const ph=[d.p1,d.p2,d.p3,d.p4].filter(Boolean);
