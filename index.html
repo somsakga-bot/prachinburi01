@@ -87,6 +87,10 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 #tP .c-tot,#tP .c-tot b{color:#d00000;font-weight:700}
 #tP .c-grn,#tP th.c-grn{color:#1b7f3b;font-weight:700}
 #tP2 b,#tP2 .c-grn,#tP2 th.c-grn{color:#1b7f3b}
+/* สีตัวหนังสือหน้าสรุปทุกหน่วย */
+#tS .c-unit{color:#80b7a2;font-weight:700}
+#tS .c-grn,#tS th.c-grn{color:#1b7f3b;font-weight:700}
+#tS .c-red,#tS th.c-red,#tS .c-red b,#tS tr.tot td{color:#e00000;font-weight:700}
 </style>
 </head>
 <body>
@@ -257,7 +261,8 @@ function render(){
   const units=Object.keys(UNITS);
   chart('chS',DATA,'unit',units);
   renderPer();renderGal();
-  $('tS').innerHTML='<tr><th>หน่วย</th>'+TYPES.map(t=>`<th>${t[0]}</th>`).join('')+'<th>รวม</th></tr>'+units.map(u=>{const r=DATA.filter(d=>d.unit===u);return`<tr><td>${u}</td>`+TYPES.map(t=>`<td>${r.filter(d=>d.type===t[0]).length}</td>`).join('')+`<td><b>${r.length}</b></td></tr>`}).join('')+'<tr class="tot"><td>รวมทุก สภ.</td>'+TYPES.map(t=>`<td>${DATA.filter(d=>d.type===t[0]).length}</td>`).join('')+`<td>${DATA.length}</td></tr>`;
+  const gS=i=>i>=6?' class="c-grn"':'';
+  $('tS').innerHTML='<tr><th class="c-unit">หน่วย</th>'+TYPES.map((t,i)=>`<th${gS(i)}>${t[0]}</th>`).join('')+'<th class="c-red">รวม</th></tr>'+units.map(u=>{const r=DATA.filter(d=>d.unit===u);return`<tr><td class="c-unit">${u}</td>`+TYPES.map((t,i)=>`<td${gS(i)}>${r.filter(d=>d.type===t[0]).length}</td>`).join('')+`<td class="c-red"><b>${r.length}</b></td></tr>`}).join('')+'<tr class="tot"><td>รวมทุก สภ.</td>'+TYPES.map(t=>`<td>${DATA.filter(d=>d.type===t[0]).length}</td>`).join('')+`<td>${DATA.length}</td></tr>`;
   $('tE').innerHTML='<tr><th>วันเวลา</th><th>การตรวจ</th><th>ผู้รายงาน</th><th>สถานที่</th><th class="noprint"></th></tr>'+m.slice().reverse().map(d=>`<tr><td>${esc(d.time)}</td><td>${esc(d.type)}${d.sub?' › '+esc(d.sub):''} ${esc(d.tdetail)}</td><td>${esc(d.name)}<br>${esc(d.pos)}</td><td>${esc(d.place)}</td><td class="noprint"><button class="b-blue" onclick="openForm('${d.id}')">แก้ไข</button> <button onclick="del('${d.id}')">ลบ</button></td></tr>`).join('');
 }
 function subTable(rows){
