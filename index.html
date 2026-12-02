@@ -523,7 +523,7 @@ const galFresh=d=>{const t=new Date(String(d.time||'').replace(' ','T')+'+07:00'
 setInterval(()=>{const b=$('gBlink');if(b&&!galFresh({time:b.dataset.t}))b.classList.remove('gblink')},5000);
 function renderGal(){
   const u=$('gUnit').value;
-  GAL=DATA.filter(d=>(!u||d.unit===u)&&[d.p1,d.p2,d.p3,d.p4].some(Boolean)).map((d,k)=>[d,k]).sort((a,b)=>(b[0].time||'').localeCompare(a[0].time||'')||b[1]-a[1]).map(x=>x[0]).slice(0,200);
+  GAL=DATA.filter(d=>(!u||d.unit===u)&&[d.p1,d.p2,d.p3,d.p4].some(Boolean)).map((d,k)=>[d,k]).sort((a,b)=>(b[0].time||'').localeCompare(a[0].time||'')||b[1]-a[1]).map(x=>x[0]).slice(0,2000);
   const lim=galPer()*4;
   $('gal').innerHTML=GAL.map((d,i)=>{
     const ph=[d.p1,d.p2,d.p3,d.p4].filter(Boolean);
