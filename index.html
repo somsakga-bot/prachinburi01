@@ -91,7 +91,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 #tS .c-unit{color:#80b7a2;font-weight:700}
 #tS .c-grn,#tS th.c-grn{color:#1b7f3b;font-weight:700}
 #tS .c-red,#tS th.c-red,#tS .c-red b,#tS tr.tot td{color:#e00000;font-weight:700}
-/* ชื่อ สภ. ที่รายงานล่าสุด กระพริบสีแดง 5 นาที */
+/* ชื่อ สภ. ที่รายงานล่าสุด กระพริบสีแดง 15 นาที */
 @keyframes gblink{0%,100%{color:#e00000;opacity:1}50%{color:#e00000;opacity:.15}}
 .gblink{color:#e00000;animation:gblink 1s step-end infinite;animation-timing-function:ease-in-out}
 </style>
@@ -521,7 +521,7 @@ document.querySelectorAll('#pChips .chip').forEach(b=>b.onclick=()=>{per=b.datas
 // ----- แกลเลอรีภาพ -----
 let GAL=[],galOpen=false,lbIdx=0,lbPh=0;
 const galPer=()=>innerWidth>700?5:2;
-const galFresh=d=>{const t=tms(d.time);return t&&Date.now()-t<300000&&Date.now()-t>-60000};
+const galFresh=d=>{const t=tms(d.time);return t&&Date.now()-t<900000&&Date.now()-t>-60000};
 setInterval(()=>{document.querySelectorAll('.gblink').forEach(b=>{if(!galFresh({time:b.dataset.t}))b.classList.remove('gblink')})},5000);
 function renderGal(){
   const u=$('gUnit').value;
