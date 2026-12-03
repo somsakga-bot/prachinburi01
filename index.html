@@ -226,9 +226,8 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
     <label>หน่วยรายงาน<select id="fUnit" required></select></label>
     <label>ผู้รายงาน (ตำแหน่ง)<select id="fPos" required></select></label>
     <input id="fPosX" placeholder="ระบุเขต เช่น สายตรวจเขต 1" style="display:none">
-    <label>เลือกรายชื่อที่เคยบันทึก<select id="fSaved"><option value="">- พิมพ์ใหม่ -</option></select></label>
     <label>ยศ ชื่อ นามสกุล<input id="fName" required></label>
-    <label>เบอร์โทร<input id="fTel" type="tel" required></label>
+    <label>เบอร์โทร<input id="fTel" type="tel" list="telList" autocomplete="off" required><datalist id="telList"></datalist></label>
     <label>ชื่อผู้บันทึกข้อมูล (บังคับ)<input id="fRec" required></label>
     <label>การตรวจ 18 รายการ<select id="fType"></select></label>
     <label id="lSub">การตรวจอื่นๆ<select id="fSub"></select></label>
@@ -390,19 +389,21 @@ function chart(id,rows,key,labels){
 async function del(id){if(!confirm('ยืนยันลบรายการนี้?'))return;const r=await post({act:'del',id,pw:pw()});if(!r.ok){sessionStorage.removeItem('pw');alert(r.msg)}load()}
 
 // ----- ฟอร์ม -----
-$('fPos').onchange=()=>{$('fPosX').style.display=$('fPos').value.includes('...')?'block':'none';fillSaved()};
-$('fUnit').onchange=fillSaved;
+$('fPos').onchange=()=>{$('fPosX').style.display=$('fPos').value.includes('...')?'block':'none'};
 $('fUnit').addEventListener('change',()=>{if($('fName').value.trim())affOK()});
 $('fName').addEventListener('change',affOK);
+// จำเบอร์โทรที่เคยบันทึก: แนะนำเบอร์ของชื่อผู้รายงานคนนั้นก่อน ถ้าไม่มีให้แสดงเบอร์ของหน่วยที่เลือก
+function fillTelList(){
+  const k=nmKey($('fName').value),u=$('fUnit').value,m=new Map();
+  const byName=k?DATA.filter(d=>nmKey(d.name)===k):[];
+  (byName.length?byName:DATA.filter(d=>d.unit===u)).forEach(d=>{const t=fixTel(d.tel);if(t)m.set(t,d.name)});
+  $('telList').innerHTML=[...m].reverse().slice(0,30).map(([t,n])=>`<option value="${esc(t)}">${esc(n)}</option>`).join('');
+}
+$('fName').addEventListener('input',fillTelList);
+$('fUnit').addEventListener('change',fillTelList);
 // ชื่อผู้บันทึกข้อมูล: นำชื่อจากช่อง ยศ ชื่อ นามสกุล มาใส่ให้อัตโนมัติ (แก้ไขเองได้)
 $('fName').addEventListener('input',()=>{$('fRec').value=$('fName').value});
-function fillSaved(){
-  const s=new Map();DATA.filter(d=>d.unit===$('fUnit').value&&d.pos===$('fPos').value).forEach(d=>s.set(d.name,d.tel));
-  $('fSaved').innerHTML=opt('- พิมพ์ใหม่ -','')+[...s].map(([n,t])=>opt(n+' | '+t,n+'|'+t)).join('');
-  if(s.size){const [n,t]=[...s][s.size-1];$('fSaved').value=n+'|'+t;pick()}
-}
-function pick(){const v=$('fSaved').value;if(v){const [n,t]=v.split('|');$('fName').value=n;$('fRec').value=n;$('fTel').value=t;affOK()}}
-$('fSaved').onchange=pick;
+
 function applyType(sub){
   if(sub!=null)$('fSub').value=sub||'';
   // เลือกอย่างใดอย่างหนึ่งเท่านั้น: เลือก 18 รายการแล้วงดการตรวจอื่นๆ และเลือกการตรวจอื่นๆ แล้วงด 18 รายการ
@@ -445,7 +446,7 @@ function openForm(id){
     $('fPos').value=POS.includes(d.pos)?d.pos:(base||'');$('fPosX').style.display=base&&!POS.includes(d.pos)?'block':'none';if(base&&!POS.includes(d.pos))$('fPosX').value=d.pos;
     $('fName').value=d.name;$('fTel').value=d.tel;$('fRec').value=d.rec;$('fType').value=d.type;applyType(d.other);$('fDet').value=d.tdetail;$('fPlace').value=d.place;$('fRes').value=d.result;$('fArr').value=d.arrest;gpos=[+d.lat,+d.lng];$('fCoord').value=d.lat+', '+d.lng;$('fGeo').value=d.geo||''}
   else $('fRec').value=localStorage.rec||'';
-  fillPhrases();$('modal').classList.add('on');
+  fillTelList();fillPhrases();$('modal').classList.add('on');
 }
 const FL=['fCoord','fGeo','fSub','fUnit','fPos','fPosX','fName','fTel','fRec','fType','fDet','fPlace','fRes','fArr'];
 function saveDraft(){
