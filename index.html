@@ -394,12 +394,14 @@ $('fPos').onchange=()=>{$('fPosX').style.display=$('fPos').value.includes('...')
 $('fUnit').onchange=fillSaved;
 $('fUnit').addEventListener('change',()=>{if($('fName').value.trim())affOK()});
 $('fName').addEventListener('change',affOK);
+// ชื่อผู้บันทึกข้อมูล: นำชื่อจากช่อง ยศ ชื่อ นามสกุล มาใส่ให้อัตโนมัติ (แก้ไขเองได้)
+$('fName').addEventListener('input',()=>{$('fRec').value=$('fName').value});
 function fillSaved(){
   const s=new Map();DATA.filter(d=>d.unit===$('fUnit').value&&d.pos===$('fPos').value).forEach(d=>s.set(d.name,d.tel));
   $('fSaved').innerHTML=opt('- พิมพ์ใหม่ -','')+[...s].map(([n,t])=>opt(n+' | '+t,n+'|'+t)).join('');
   if(s.size){const [n,t]=[...s][s.size-1];$('fSaved').value=n+'|'+t;pick()}
 }
-function pick(){const v=$('fSaved').value;if(v){const [n,t]=v.split('|');$('fName').value=n;$('fTel').value=t;affOK()}}
+function pick(){const v=$('fSaved').value;if(v){const [n,t]=v.split('|');$('fName').value=n;$('fRec').value=n;$('fTel').value=t;affOK()}}
 $('fSaved').onchange=pick;
 function applyType(sub){
   if(sub!=null)$('fSub').value=sub||'';
