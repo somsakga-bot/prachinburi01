@@ -102,6 +102,16 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 .gc-grn{color:#1b7f3b;font-weight:700}.gc-pur{color:#7b2cbf;font-weight:700}.gc-pink{color:#e0408a;font-weight:700}.gc-oth{color:#1a3fd6;font-weight:700}
 #tS th,#tP th{font-size:.74rem;line-height:1.2;vertical-align:bottom;min-width:64px}
 #tS td,#tP td{text-align:center}#tS td.c-unit,#tP td.c-name{text-align:left}
+/* ตารางสรุปทุกหน่วย: หน่วยอยู่บนคอลัมน์ รายการตรวจเรียงลงมา แถวรวมติดท้ายจอ */
+#tSbox{max-height:75vh;overflow:auto}
+#tS{border-collapse:separate;border-spacing:0}
+#tS th,#tS td{border-bottom:1px solid #d5dce6;border-right:1px solid #e3e8ef}
+#tS th{position:sticky;top:0;z-index:3;background:#eef2f7;min-width:78px}
+#tS td.c-lbl,#tS th.c-lbl{position:sticky;left:0;z-index:2;background:#fff;text-align:left;min-width:170px}
+#tS th.c-lbl{z-index:4;background:#eef2f7}
+#tS tr.tot td{position:sticky;bottom:0;z-index:2;background:#fff;border-top:2px solid #e00000}
+#tS tr.tot td.c-lbl{z-index:3}
+@media print{#tSbox{max-height:none;overflow:visible}#tS th,#tS td.c-lbl,#tS tr.tot td{position:static}}
 </style>
 </head>
 <body>
@@ -156,7 +166,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
     </div>
     <h3 id="sTitle" style="text-align:center"></h3>
     <canvas id="chS"></canvas></section>
-  <section style="overflow:auto"><table id="tS"></table></section>
+  <section id="tSbox"><table id="tS"></table></section>
 </div>
 <div id="vPer" class="view">
   <section class="s-stat">
@@ -327,7 +337,9 @@ function render(){
   chart('chS',SD,'unit',units);
   renderPer();renderGal();
   const cols=[...TYPES.map(t=>[t[0],t[5],d=>d.type===t[0]]),['การตรวจอื่นๆ','oth',d=>!!d.other]];
-  $('tS').innerHTML='<tr><th class="c-unit">หน่วย</th>'+cols.map(c=>`<th${gcl(c[1])}>${c[0]}</th>`).join('')+'<th class="c-red">รวม</th></tr>'+units.map(u=>{const r=SD.filter(d=>d.unit===u);return`<tr><td class="c-unit">${u}</td>`+cols.map(c=>`<td${gcl(c[1])}>${r.filter(c[2]).length}</td>`).join('')+`<td class="c-red"><b>${r.length}</b></td></tr>`}).join('')+'<tr class="tot"><td>รวมทุก สภ.</td>'+cols.map(c=>`<td>${SD.filter(c[2]).length}</td>`).join('')+`<td>${SD.length}</td></tr>`;
+  $('tS').innerHTML='<tr><th class="c-lbl">การตรวจ</th>'+units.map(u=>`<th class="c-unit">${u}</th>`).join('')+'<th class="c-red">รวมทุก สภ.</th></tr>'
+   +cols.map(c=>`<tr><td class="c-lbl gc-${c[1]}">${c[0]}</td>`+units.map(u=>`<td${gcl(c[1])}>${SD.filter(d=>d.unit===u&&c[2](d)).length}</td>`).join('')+`<td class="c-red"><b>${SD.filter(c[2]).length}</b></td></tr>`).join('')
+   +'<tr class="tot"><td class="c-lbl">รวม</td>'+units.map(u=>`<td>${SD.filter(d=>d.unit===u).length}</td>`).join('')+`<td>${SD.length}</td></tr>`;
   $('tE').innerHTML='<tr><th>วันเวลา</th><th>การตรวจ</th><th>ผู้รายงาน</th><th>สถานที่</th><th class="noprint"></th></tr>'+m.slice().reverse().map(d=>`<tr><td>${esc(d.time)}</td><td>${esc(lbl(d))} ${esc(d.tdetail)}</td><td>${esc(d.name)}<br>${esc(d.pos)}</td><td>${esc(d.place)}</td><td class="noprint"><button class="b-blue" onclick="openForm('${d.id}')">แก้ไข</button> <button onclick="del('${d.id}')">ลบ</button></td></tr>`).join('');
 }
 function subTable(rows){
