@@ -86,7 +86,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 #tP .c-name small{color:#0b3d91}
 #tP .c-tot,#tP .c-tot b{color:#d00000;font-weight:700}
 #tP .c-grn,#tP th.c-grn{color:#1b7f3b;font-weight:700}
-#tP2 b,#tP2 .c-grn,#tP2 th.c-grn{color:#1b7f3b}
+#tP2 td,#tP2 b,#tU2 td,#tU2 b{color:#1a3fd6}
 /* สีตัวหนังสือหน้าสรุปทุกหน่วย */
 #tS .c-unit{color:#80b7a2;font-weight:700}
 #tS .c-grn,#tS th.c-grn{color:#1b7f3b;font-weight:700}
@@ -97,6 +97,11 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 /* หมุดแดง 10 ลำดับล่าสุด กระพริบ 30 นาที */
 @keyframes pinblink{0%,100%{opacity:1;box-shadow:0 0 10px 4px #ff2a2a}50%{opacity:.2;box-shadow:0 0 4px #000}}
 .pin.pinblink{animation:pinblink 1s ease-in-out infinite}
+/* สีตามกลุ่มการตรวจ 18 รายการ + การตรวจอื่นๆ */
+.gc-org{color:#f57c00;font-weight:700}.gc-blue{color:#0077b6;font-weight:700}.gc-dred{color:#9b111e;font-weight:700}
+.gc-grn{color:#1b7f3b;font-weight:700}.gc-pur{color:#7b2cbf;font-weight:700}.gc-pink{color:#e0408a;font-weight:700}.gc-oth{color:#1a3fd6;font-weight:700}
+#tS th,#tP th{font-size:.74rem;line-height:1.2;vertical-align:bottom;min-width:64px}
+#tS td,#tP td{text-align:center}#tS td.c-unit,#tP td.c-name{text-align:left}
 </style>
 </head>
 <body>
@@ -127,7 +132,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
   <section class="s-stat">
     <h2>สถิติการรายงานของผู้รายงานแต่ละราย - <span id="stU"></span></h2>
     <canvas id="chU"></canvas>
-    <h3>จำนวนครั้งการตรวจตามหัวข้อย่อย (ทั้งหมด)</h3>
+    <h3>จำนวนครั้งการตรวจอื่นๆ (ทั้งหมด)</h3>
     <div style="overflow:auto"><table id="tU2"></table></div>
   </section>
   <section class="s-gal">
@@ -168,7 +173,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
     <h3 id="pTitle"></h3>
     <canvas id="chP"></canvas>
     <div style="overflow:auto"><table id="tP"></table></div>
-    <h3>จำนวนครั้งการตรวจตามหัวข้อย่อย (ช่วงที่เลือก)</h3>
+    <h3>จำนวนครั้งการตรวจอื่นๆ (ช่วงที่เลือก)</h3>
     <div style="overflow:auto"><table id="tP2"></table></div>
     <div class="noprint ctl2" style="margin-top:12px"><button type="button" onclick="back()">ย้อนกลับ</button><button type="button" class="b-blue" onclick="window.print()">พิมพ์รายงาน</button></div>
   </section>
@@ -193,8 +198,8 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
     <label>ยศ ชื่อ นามสกุล<input id="fName" required></label>
     <label>เบอร์โทร<input id="fTel" type="tel" required></label>
     <label>ชื่อผู้บันทึกข้อมูล (บังคับ)<input id="fRec" required></label>
-    <label>การตรวจ<select id="fType" required></select></label>
-    <label id="lSub" style="display:none">หัวข้อย่อย<select id="fSub"></select></label>
+    <label>การตรวจ 18 รายการ<select id="fType"></select></label>
+    <label id="lSub">การตรวจอื่นๆ<select id="fSub"></select></label>
     <label id="lDet">ระบุ<input id="fDet" required></label>
     <label>สถานที่<input id="fPlace" required></label>
     <div>
@@ -225,18 +230,55 @@ const UNITS = {
  'สภ.ระเบาะไผ่':[13.8574064,101.5351682,13.33],'สภ.สระบัว':[13.8126069,101.6599919,13.5],
  'สภ.วังตะเคียน':[13.8286729,101.8645303,14.08],'สภ.วังขอนแดง':[14.2219875,101.8922744,16]};
 const POS=['ผกก.สภ.','รอง ผกก.ป','รอง ผกก.สส.','รอง ผกก.สอบสวน','สวป.','สวป.(ชมส.)','สว.สส.','สว.สอบสวน','ร้อยเวร 20','ร้อยเวร 30','สายตรวจจราจร','สายตรวจเขต...ระบุ','ชุดสืบสวน'];
-const TYPES=[
- ['ตรวจสัมพันธ์','ตรวจสัมพันธ์กับ (ระบุ)',null,true,'ตรวจสัมพันธ์กับ (ระบุ)'],
- ['ตรวจเยี่ยม','ตรวจเยี่ยม (ระบุ)',null,true,'ตรวจเยี่ยม (ระบุ)'],
- ['ตรวจสอบเหตุ','ตรวจสอบเหตุ (ระบุ)',null,true,'ตรวจสอบเหตุ (ระบุ)'],
- ['stop walk & talk','stop walk & talk ที่ (ระบุ)',null,true,'stop walk & talk ที่ (ระบุ)'],
- ['การประชุมวิเคราะห์อาชญากรรม','การประชุมวิเคราะห์อาชญากรรม (ระบุ)',null,true,'การประชุมวิเคราะห์อาชญากรรม (ระบุ)'],
- ['การประชุมอบรม/ปล่อยแถวสายตรวจ','รายละเอียด (ถ้ามี)',null,false,'การประชุมอบรม/ปล่อยแถวสายตรวจ'],
- ['ตรวจจุดเสี่ยง','ชื่อสถานที่/รายละเอียด (ถ้ามี)',['ธนาคาร','ร้านทอง','โรงรับจำนำ','ร้านสะดวกซื้อ/ห้างสรรพสินค้า','ปั๊มน้ำมัน','สถานบริการ/สถานประกอบการ','สถานที่เสี่ยงอื่นๆ'],false,'ตรวจจุดเสี่ยง'],
- ['จุดตรวจจุดสกัด','รายละเอียด (ถ้ามี)',['จุดตรวจ ว.43','จุดสกัด'],false,'จุดตรวจจุดสกัด'],
- ['ป้องกันเหตุเกี่ยวกับชีวิตและทรัพย์สิน','รายละเอียด (ถ้ามี)',['ว.10 ทิ้งทุ่นจุดเสี่ยง','ตรวจสอบกล้อง cctv','ทำประวัติกลุ่มเสี่ยง','ตรวจยึดรถต้องสงสัย','ปิดล้อมตรวจค้น','ตีวงสุรา'],false,'ป้องกันเหตุเกี่ยวกับชีวิตและทรัพย์สิน']
+// ----- การตรวจ 18 รายการ (ชื่อ, กลุ่มสี, ป้ายช่องระบุ, บังคับระบุ) -----
+const GCOL={org:'#f57c00',blue:'#0077b6',dred:'#9b111e',grn:'#1b7f3b',pur:'#7b2cbf',pink:'#e0408a',oth:'#1a3fd6'};
+const GHUE={org:[28,100],blue:[201,100],dred:[355,78],grn:[140,62],pur:[273,60],pink:[333,72],oth:[228,75]};
+const T18=[
+ ['การอบรมปล่อยแถวสายตรวจ','org','รายละเอียด (ถ้ามี)',false],
+ ['ธนาคาร','blue','ชื่อสถานที่/รายละเอียด (ถ้ามี)',false],
+ ['ร้านทอง','blue','ชื่อสถานที่/รายละเอียด (ถ้ามี)',false],
+ ['โรงรับจำนำ','blue','ชื่อสถานที่/รายละเอียด (ถ้ามี)',false],
+ ['ร้านสะดวกซื้อ/ห้างสรรพสินค้า','blue','ชื่อสถานที่/รายละเอียด (ถ้ามี)',false],
+ ['ปั๊มน้ำมัน','blue','ชื่อสถานที่/รายละเอียด (ถ้ามี)',false],
+ ['สถานบริการ/สถานประกอบการ','blue','ชื่อสถานที่/รายละเอียด (ถ้ามี)',false],
+ ['สถานที่เสี่ยงอื่นๆ','blue','ชื่อสถานที่/รายละเอียด (ถ้ามี)',false],
+ ['จุดตรวจ ว.43','dred','รายละเอียด (ถ้ามี)',false],
+ ['จุดสกัด','dred','รายละเอียด (ถ้ามี)',false],
+ ['stop walk & talk','grn','stop walk & talk ที่ (ระบุ)',true],
+ ['ว.10 ทิ้งทุ่นจุดเสี่ยง','grn','รายละเอียด (ถ้ามี)',false],
+ ['ตรวจสอบกล้อง cctv','grn','รายละเอียด (ถ้ามี)',false],
+ ['ทำประวัติกลุ่มเสี่ยง','grn','รายละเอียด (ถ้ามี)',false],
+ ['ตรวจยึดรถต้องสงสัย','grn','รายละเอียด (ถ้ามี)',false],
+ ['ปิดล้อมตรวจค้น','grn','รายละเอียด (ถ้ามี)',false],
+ ['ตีวงสุรา','pur','รายละเอียด (ถ้ามี)',false],
+ ['ประชุมวิเคราะห์อาชญากรรม','pink','ประชุมวิเคราะห์อาชญากรรม (ระบุ)',true]
 ];
-const COL=['#1f5fa8','#1b7f3b','#c26a00','#6b3fa0','#d62839','#0e8a8a','#8a6d00','#d6336c','#495057'];
+const TYPES=T18.map(([n,g,lab,req])=>[n,lab,null,req,n,g]);
+// ----- การตรวจอื่นๆ (ชื่อที่เก็บ, ป้ายช่องระบุ, ป้ายตัวเลือก) -----
+const OTHERS=[
+ ['ตรวจสัมพันธ์','ตรวจสัมพันธ์กับ (ระบุ)','ตรวจสัมพันธ์กับ ... (ระบุ)'],
+ ['ตรวจเยี่ยม','ตรวจเยี่ยม (ระบุ)','ตรวจเยี่ยม ... (ระบุ)'],
+ ['ตรวจสอบเหตุ','ตรวจสอบเหตุ (ระบุ)','ตรวจสอบเหตุ ... (ระบุ)']
+];
+const TNAMES=T18.map(t=>t[0]),ONAMES=OTHERS.map(o=>o[0]);
+// สีแผนภูมิ: แต่ละกลุ่มใช้สีเดียวกันแต่ไล่ความเข้มต่างกันเล็กน้อย
+const CHC=TYPES.map(t=>{const g=t[5],idx=TYPES.filter(x=>x[5]===g),j=idx.indexOf(t),n=idx.length,[h,sa]=GHUE[g];return `hsl(${h},${sa}%,${n>1?32+Math.round(j*24/(n-1)):44}%)`});
+const gcl=g=>` class="gc-${g}"`;
+// แปลงข้อมูลเดิมในชีท (9 หัวข้อ + หัวข้อย่อย) ให้เป็นรูปแบบใหม่ โดยไม่ต้องแก้ข้อมูลในชีท
+function norm(d){
+  const t=String(d.type||'').trim(),sb=String(d.sub||'').trim();
+  let type='',other='';
+  if(TNAMES.includes(t)){type=t;other=ONAMES.includes(sb)?sb:''}
+  else if(ONAMES.includes(t)){other=t}
+  else if(t==='ตรวจจุดเสี่ยง')type=TNAMES.includes(sb)?sb:'สถานที่เสี่ยงอื่นๆ';
+  else if(t==='จุดตรวจจุดสกัด')type=TNAMES.includes(sb)?sb:'จุดสกัด';
+  else if(t==='ป้องกันเหตุเกี่ยวกับชีวิตและทรัพย์สิน')type=TNAMES.includes(sb)?sb:'ว.10 ทิ้งทุ่นจุดเสี่ยง';
+  else if(t==='การประชุมอบรม/ปล่อยแถวสายตรวจ')type='การอบรมปล่อยแถวสายตรวจ';
+  else if(t==='การประชุมวิเคราะห์อาชญากรรม')type='ประชุมวิเคราะห์อาชญากรรม';
+  else type=t;
+  d.type=type;d.other=other;d.sub=other;return d;
+}
+const lbl=d=>[d.type,d.other].filter(Boolean).join(' › ');
 // แปลงวันเวลา (ชั่วโมงอาจไม่มีเลข 0 นำหน้า เช่น 9:58:49) เป็น ms โดยถือเป็นเวลาไทย +07:00
 const tms=t=>{const m=String(t||'').match(/(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?Date.UTC(+m[1],m[2]-1,+m[3],m[4]-7,+m[5],+(m[6]||0)):0};
 let DATA=[],cur=Object.keys(UNITS)[0],map,lay,charts={},photos=[],gpos=null,editId=null,view='vHome';
@@ -248,6 +290,7 @@ const opt=(a,v=a)=>`<option value="${esc(v)}">${esc(a)}</option>`;
 $('fUnit').innerHTML=Object.keys(UNITS).map(u=>opt(u)).join('');
 $('fPos').innerHTML=opt('- เลือก -','')+POS.map(p=>opt(p)).join('');
 $('fType').innerHTML=opt('- เลือก -','')+TYPES.map(t=>opt(t[4],t[0])).join('');
+$('fSub').innerHTML=opt('- ไม่มี -','')+OTHERS.map(o=>opt(o[2],o[0])).join('');
 $('chips').innerHTML=Object.keys(UNITS).map(u=>`<button class="chip" data-u="${u}" onclick="setUnit('${u}')">${u}</button>`).join('');
 map=L.map('map').setView([14.05,101.55],10);
 const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'}).addTo(map);
@@ -261,7 +304,7 @@ function fs(){const b=$('mapBox');b.classList.toggle('full');$('fsBtn').textCont
 function setUnit(u){cur=u;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.u===u));const c=UNITS[u];map.setView([c[0],c[1]],c[2]);render()}
 
 const fixTel=v=>{v=String(v||'').trim();return /^[1-9]\d{8}$/.test(v)?'0'+v:v};
-async function load(){try{const r=await fetch(API+'?t='+Date.now());DATA=await r.json();DATA.forEach(d=>d.tel=fixTel(d.tel))}catch(e){DATA=[]}render()}
+async function load(){try{const r=await fetch(API+'?t='+Date.now());DATA=await r.json();DATA.forEach(d=>{d.tel=fixTel(d.tel);norm(d)})}catch(e){DATA=[]}render()}
 const post=b=>fetch(API,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json());
 const pw=()=>sessionStorage.pw||(sessionStorage.pw=prompt('กรอกรหัสผ่านผู้บันทึกข้อมูล')||'');
 
@@ -277,27 +320,27 @@ function render(){
     const pb=top10.has(d)&&pinFresh(d.time);
     const ph=[d.p1,d.p2,d.p3,d.p4].filter(Boolean).map(p=>`<a href="${esc(p)}" target="_blank"><img src="${esc(p)}"></a>`).join('');
     L.marker([la,ln],{icon:L.divIcon({className:'',html:'<span class="pin'+(pb?' pinblink" data-t="'+esc(d.time):'')+'"></span>',iconSize:[20,20],iconAnchor:[10,20]})}).addTo(lay)
-     .bindPopup(`<div class="pop"><b>${esc(d.type)}${d.sub?' › '+esc(d.sub):''}</b> ${esc(d.tdetail)}<br>${esc(d.name)} (${esc(d.pos)})<br>${esc(d.place)}<br>${d.geo?'สถานที่ถ่ายภาพ: '+esc(d.geo)+'<br>':''}${esc(d.time)}<br>ผลตรวจ: ${esc(d.result)||'-'}<br>จับกุม: ${esc(d.arrest)||'-'}<br>${ph}</div>`)});
+     .bindPopup(`<div class="pop"><b>${esc(lbl(d))}</b> ${esc(d.tdetail)}<br>${esc(d.name)} (${esc(d.pos)})<br>${esc(d.place)}<br>${d.geo?'สถานที่ถ่ายภาพ: '+esc(d.geo)+'<br>':''}${esc(d.time)}<br>ผลตรวจ: ${esc(d.result)||'-'}<br>จับกุม: ${esc(d.arrest)||'-'}<br>${ph}</div>`)});
   chart('chU',m,'name');$('tU2').innerHTML=subTable(m);
   const units=Object.keys(UNITS);
   const SD=sumRows();renderSumTitle(SD);
   chart('chS',SD,'unit',units);
   renderPer();renderGal();
-  const gS=i=>i>=6?' class="c-grn"':'';
-  $('tS').innerHTML='<tr><th class="c-unit">หน่วย</th>'+TYPES.map((t,i)=>`<th${gS(i)}>${t[0]}</th>`).join('')+'<th class="c-red">รวม</th></tr>'+units.map(u=>{const r=SD.filter(d=>d.unit===u);return`<tr><td class="c-unit">${u}</td>`+TYPES.map((t,i)=>`<td${gS(i)}>${r.filter(d=>d.type===t[0]).length}</td>`).join('')+`<td class="c-red"><b>${r.length}</b></td></tr>`}).join('')+'<tr class="tot"><td>รวมทุก สภ.</td>'+TYPES.map(t=>`<td>${SD.filter(d=>d.type===t[0]).length}</td>`).join('')+`<td>${SD.length}</td></tr>`;
-  $('tE').innerHTML='<tr><th>วันเวลา</th><th>การตรวจ</th><th>ผู้รายงาน</th><th>สถานที่</th><th class="noprint"></th></tr>'+m.slice().reverse().map(d=>`<tr><td>${esc(d.time)}</td><td>${esc(d.type)}${d.sub?' › '+esc(d.sub):''} ${esc(d.tdetail)}</td><td>${esc(d.name)}<br>${esc(d.pos)}</td><td>${esc(d.place)}</td><td class="noprint"><button class="b-blue" onclick="openForm('${d.id}')">แก้ไข</button> <button onclick="del('${d.id}')">ลบ</button></td></tr>`).join('');
+  const cols=[...TYPES.map(t=>[t[0],t[5],d=>d.type===t[0]]),['การตรวจอื่นๆ','oth',d=>!!d.other]];
+  $('tS').innerHTML='<tr><th class="c-unit">หน่วย</th>'+cols.map(c=>`<th${gcl(c[1])}>${c[0]}</th>`).join('')+'<th class="c-red">รวม</th></tr>'+units.map(u=>{const r=SD.filter(d=>d.unit===u);return`<tr><td class="c-unit">${u}</td>`+cols.map(c=>`<td${gcl(c[1])}>${r.filter(c[2]).length}</td>`).join('')+`<td class="c-red"><b>${r.length}</b></td></tr>`}).join('')+'<tr class="tot"><td>รวมทุก สภ.</td>'+cols.map(c=>`<td>${SD.filter(c[2]).length}</td>`).join('')+`<td>${SD.length}</td></tr>`;
+  $('tE').innerHTML='<tr><th>วันเวลา</th><th>การตรวจ</th><th>ผู้รายงาน</th><th>สถานที่</th><th class="noprint"></th></tr>'+m.slice().reverse().map(d=>`<tr><td>${esc(d.time)}</td><td>${esc(lbl(d))} ${esc(d.tdetail)}</td><td>${esc(d.name)}<br>${esc(d.pos)}</td><td>${esc(d.place)}</td><td class="noprint"><button class="b-blue" onclick="openForm('${d.id}')">แก้ไข</button> <button onclick="del('${d.id}')">ลบ</button></td></tr>`).join('');
 }
 function subTable(rows){
-  const names=[...new Set(rows.filter(r=>r.sub).map(r=>r.name))];
-  if(!names.length)return '<tr><td>ยังไม่มีข้อมูลหัวข้อย่อย</td></tr>';
-  return '<tr><th>ผู้รายงาน</th><th>จำนวนครั้งตามหัวข้อย่อย</th><th>รวม</th></tr>'+names.map(n=>{
-    const x=rows.filter(r=>r.name===n&&r.sub),m={};x.forEach(r=>m[r.sub]=(m[r.sub]||0)+1);
+  const names=[...new Set(rows.filter(r=>r.other).map(r=>r.name))];
+  if(!names.length)return '<tr><td>ยังไม่มีข้อมูลการตรวจอื่นๆ</td></tr>';
+  return '<tr><th>ผู้รายงาน</th><th>จำนวนครั้งการตรวจอื่นๆ</th><th>รวม</th></tr>'+names.map(n=>{
+    const x=rows.filter(r=>r.name===n&&r.other),m={};x.forEach(r=>m[r.other]=(m[r.other]||0)+1);
     return `<tr><td>${esc(n)}</td><td>${Object.entries(m).map(([k,v])=>esc(k)+' <b>'+v+'</b>').join(' · ')}</td><td><b>${x.length}</b></td></tr>`}).join('');
 }
 function chart(id,rows,key,labels){
   labels=labels||[...new Set(rows.map(r=>r[key]))];
   if(charts[id])charts[id].destroy();
-  charts[id]=new Chart($(id),{type:'bar',data:{labels,datasets:TYPES.map((t,i)=>({label:t[0],backgroundColor:COL[i],data:labels.map(l=>rows.filter(r=>r[key]===l&&r.type===t[0]).length)}))},
+  charts[id]=new Chart($(id),{type:'bar',data:{labels,datasets:TYPES.map((t,i)=>({label:t[0],backgroundColor:CHC[i],data:labels.map(l=>rows.filter(r=>r[key]===l&&r.type===t[0]).length)})).concat([{label:'การตรวจอื่นๆ',backgroundColor:GCOL.oth,data:labels.map(l=>rows.filter(r=>r[key]===l&&r.other).length)}])},
    options:{responsive:true,scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
 }
 async function del(id){if(!confirm('ยืนยันลบรายการนี้?'))return;const r=await post({act:'del',id,pw:pw()});if(!r.ok){sessionStorage.removeItem('pw');alert(r.msg)}load()}
@@ -313,14 +356,12 @@ function fillSaved(){
 function pick(){const v=$('fSaved').value;if(v){const [n,t]=v.split('|');$('fName').value=n;$('fTel').value=t}}
 $('fSaved').onchange=pick;
 function applyType(sub){
-  const t=TYPES.find(t=>t[0]===$('fType').value),subs=(t&&t[2])||[];
-  $('lDet').firstChild.textContent=t?t[1]:'ระบุ';
-  $('fDet').required=!!(t&&t[3]);
-  $('lSub').style.display=subs.length?'grid':'none';
-  $('fSub').required=subs.length>0;
-  $('fSub').innerHTML=opt('- เลือก -','')+subs.map(x=>opt(x)).join('');
-  if(sub)$('fSub').value=sub;
+  if(sub!=null)$('fSub').value=sub||'';
+  const t=TYPES.find(t=>t[0]===$('fType').value),o=OTHERS.find(x=>x[0]===$('fSub').value);
+  $('lDet').firstChild.textContent=o?o[1]:(t?t[1]:'ระบุ');
+  $('fDet').required=!!(o||(t&&t[3]));
 }
+$('fSub').onchange=()=>applyType();
 $('fType').onchange=()=>applyType();
 function phrases(key){
   let loc=[];try{loc=JSON.parse(localStorage['ph_'+key]||'[]')}catch(_){}
@@ -350,7 +391,7 @@ function openForm(id){
     $('fUnit').value=d.unit;
     const base=POS.find(p=>p.includes('...')&&d.pos.startsWith(p.split('...')[0]));
     $('fPos').value=POS.includes(d.pos)?d.pos:(base||'');$('fPosX').style.display=base&&!POS.includes(d.pos)?'block':'none';if(base&&!POS.includes(d.pos))$('fPosX').value=d.pos;
-    $('fName').value=d.name;$('fTel').value=d.tel;$('fRec').value=d.rec;$('fType').value=d.type;applyType(d.sub);$('fDet').value=d.tdetail;$('fPlace').value=d.place;$('fRes').value=d.result;$('fArr').value=d.arrest;gpos=[+d.lat,+d.lng];$('fCoord').value=d.lat+', '+d.lng;$('fGeo').value=d.geo||''}
+    $('fName').value=d.name;$('fTel').value=d.tel;$('fRec').value=d.rec;$('fType').value=d.type;applyType(d.other);$('fDet').value=d.tdetail;$('fPlace').value=d.place;$('fRes').value=d.result;$('fArr').value=d.arrest;gpos=[+d.lat,+d.lng];$('fCoord').value=d.lat+', '+d.lng;$('fGeo').value=d.geo||''}
   else $('fRec').value=localStorage.rec||'';
   fillPhrases();$('modal').classList.add('on');
 }
@@ -439,6 +480,7 @@ async function shrink(file){
 async function save(e){
   e.preventDefault();
   if(!$('fRec').value.trim())return alert('กรุณาใส่ชื่อผู้บันทึกข้อมูล');
+  if(!$('fType').value&&!$('fSub').value)return alert('กรุณาเลือกการตรวจ 18 รายการ หรือการตรวจอื่นๆ อย่างน้อย 1 รายการ');
   if(!editId&&!photos.length)return alert('กรุณากดบันทึกภาพอย่างน้อย 1 ภาพ');
   $('sv').disabled=true;$('sv').textContent='กำลังอ่านพิกัด...';
   if(!gpos)await getPos();
@@ -449,7 +491,7 @@ async function save(e){
     if(last&&(Date.now()-tms(last.time))<120000)return alert('ต้องเว้นระยะการบันทึกอย่างน้อย 2 นาที');
   }
   const p=$('fPos').value.includes('...')&&$('fPosX').value?$('fPosX').value:$('fPos').value;
-  const rec={unit:$('fUnit').value,pos:p,name:$('fName').value,tel:$('fTel').value,rec:$('fRec').value,type:$('fType').value,sub:$('fSub').value,tdetail:$('fDet').value,place:$('fPlace').value,lat:gpos[0],lng:gpos[1],result:$('fRes').value,arrest:$('fArr').value,geo:$('fGeo').value,photos};
+  const rec={unit:$('fUnit').value,pos:p,name:$('fName').value,tel:$('fTel').value,rec:$('fRec').value,type:$('fType').value||$('fSub').value,sub:$('fType').value?$('fSub').value:'',tdetail:$('fDet').value,place:$('fPlace').value,lat:gpos[0],lng:gpos[1],result:$('fRes').value,arrest:$('fArr').value,geo:$('fGeo').value,photos};
   $('sv').disabled=true;$('sv').textContent='กำลังบันทึก...';
   try{
     const r=await post({act:editId?'upd':'add',id:editId,rec,pw:pw()});
@@ -489,8 +531,8 @@ function renderPer(){
   $('pTitle').textContent=u+' - '+{day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[per]+' ('+thDate(a)+(a!==b?' ถึง '+thDate(b):'')+') รวม '+rows.length+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้');
   chart('chP',rows,'name');$('tP2').innerHTML=subTable(rows);document.querySelectorAll('#tP2 tr').forEach(tr=>{const c=tr.children[0];if(c&&tr.children.length>1)c.classList.add('c-name')});
   const names=[...new Set(rows.map(r=>r.name))];
-  const gc=i=>i>=6?' class="c-grn"':'';
-  $('tP').innerHTML='<tr><th class="c-name">ผู้รายงาน</th>'+TYPES.map((t,i)=>`<th${gc(i)}>${t[0]}</th>`).join('')+'<th>รวม</th></tr>'+names.map(n=>{const x=rows.filter(r=>r.name===n);return`<tr><td class="c-name">${esc(n)}<br><small>${esc(x[0].pos)}</small></td>`+TYPES.map((t,i)=>`<td${gc(i)}>${x.filter(r=>r.type===t[0]).length}</td>`).join('')+`<td class="c-tot"><b>${x.length}</b></td></tr>`}).join('');
+  const cols=[...TYPES.map(t=>[t[0],t[5],d=>d.type===t[0]]),['การตรวจอื่นๆ','oth',d=>!!d.other]];
+  $('tP').innerHTML='<tr><th class="c-name">ผู้รายงาน</th>'+cols.map(c=>`<th${gcl(c[1])}>${c[0]}</th>`).join('')+'<th>รวม</th></tr>'+names.map(n=>{const x=rows.filter(r=>r.name===n);return`<tr><td class="c-name">${esc(n)}<br><small>${esc(x[0].pos)}</small></td>`+cols.map(c=>`<td${gcl(c[1])}>${x.filter(c[2]).length}</td>`).join('')+`<td class="c-tot"><b>${x.length}</b></td></tr>`}).join('');
 }
 $('pUnit').innerHTML=Object.keys(UNITS).map(u=>opt(u)).join('');
 $('pDate').value=ymd(new Date());
@@ -538,7 +580,7 @@ function renderGal(){
     const ph=[d.p1,d.p2,d.p3,d.p4].filter(Boolean);
     const la=(+d.lat).toFixed(6),ln=(+d.lng).toFixed(6);
     return `<div class="gcard${!galOpen&&i>=lim?' hid':''}"><div class="gimgs">${ph.slice(0,2).map((p,j)=>`<img src="${esc(p)}" alt="ภาพการตรวจ" loading="lazy" onclick="openLb(${i},${j})" onerror="this.style.display='none'">`).join('')}</div>
-    <div class="gt"><b${i<5&&galFresh(d)?' class="gblink" data-t="'+esc(d.time)+'"':''}>${esc(d.unit)}</b><br>${esc(d.time)}<br>${esc(d.type)}${d.sub?' › '+esc(d.sub):''} ${esc(d.tdetail)}<br>ผู้รายงาน: ${esc(d.name)}<br>สถานที่: ${esc(d.place)}${d.geo?'<br>'+esc(d.geo):''}<br>พิกัด: <a href="https://www.google.com/maps?q=${la},${ln}" target="_blank" rel="noopener">${la}, ${ln}</a></div></div>`}).join('');
+    <div class="gt"><b${i<5&&galFresh(d)?' class="gblink" data-t="'+esc(d.time)+'"':''}>${esc(d.unit)}</b><br>${esc(d.time)}<br>${esc(lbl(d))} ${esc(d.tdetail)}<br>ผู้รายงาน: ${esc(d.name)}<br>สถานที่: ${esc(d.place)}${d.geo?'<br>'+esc(d.geo):''}<br>พิกัด: <a href="https://www.google.com/maps?q=${la},${ln}" target="_blank" rel="noopener">${la}, ${ln}</a></div></div>`}).join('');
   $('gNone').style.display=GAL.length?'none':'block';
   const m=$('gMore');m.style.display=GAL.length>lim?'inline-block':'none';
   m.textContent=galOpen?'ซ่อนรายการเก่า (เลื่อนกลับขึ้น)':'ดูรายการเพิ่มเติม ('+(GAL.length-lim)+' รายการ)';
@@ -552,7 +594,7 @@ function showLb(){
   const d=GAL[lbIdx],ph=[d.p1,d.p2,d.p3,d.p4].filter(Boolean);
   lbPh=(lbPh+ph.length)%ph.length;
   $('lbi').src=ph[lbPh];
-  $('lbc').innerHTML=`<b>${esc(d.unit)}</b> ภาพที่ ${lbPh+1}/${ph.length}<br>${esc(d.time)} - ${esc(d.type)}${d.sub?' › '+esc(d.sub):''}<br>สถานที่: ${esc(d.place)}${d.geo?' ('+esc(d.geo)+')':''}<br>พิกัด: ${(+d.lat).toFixed(6)}, ${(+d.lng).toFixed(6)}`;
+  $('lbc').innerHTML=`<b>${esc(d.unit)}</b> ภาพที่ ${lbPh+1}/${ph.length}<br>${esc(d.time)} - ${esc(lbl(d))}<br>สถานที่: ${esc(d.place)}${d.geo?' ('+esc(d.geo)+')':''}<br>พิกัด: ${(+d.lat).toFixed(6)}, ${(+d.lng).toFixed(6)}`;
 }
 function lbStep(n){lbPh+=n;showLb()}
 function closeLb(){$('lb').classList.remove('on');$('lbi').src=''}
