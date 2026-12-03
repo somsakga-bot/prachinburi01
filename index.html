@@ -88,7 +88,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 #tP .c-grn,#tP th.c-grn{color:#1b7f3b;font-weight:700}
 #tP2 td,#tP2 b,#tU2 td,#tU2 b{color:#1a3fd6}
 /* สีตัวหนังสือหน้าสรุปทุกหน่วย */
-#tS .c-unit{color:#80b7a2;font-weight:700}
+#tS .c-unit{color:#9b111e;font-weight:700}
 #tS .c-grn,#tS th.c-grn{color:#1b7f3b;font-weight:700}
 #tS .c-red,#tS th.c-red,#tS .c-red b,#tS tr.tot td{color:#e00000;font-weight:700}
 /* ชื่อ สภ. ที่รายงานล่าสุด กระพริบสีแดง 15 นาที */
@@ -310,6 +310,8 @@ function norm(d){
   d.type=type;d.other=other;d.sub=other;return d;
 }
 const pcol=d=>{if(!d.type)return GCOL.oth;const t=TYPES.find(x=>x[0]===d.type);return t?GCOL[t[5]]:'#6c757d'};
+const chk=d=>(TNAMES.includes(d.type)?1:0)+(d.other?1:0);
+const sumChk=rows=>rows.length; // ผลรวม = จำนวนรายงาน (รวมรายงานที่เป็นการตรวจอื่นๆ ด้วย)
 const lbl=d=>[d.type,d.other].filter(Boolean).join(' › ');
 // แปลงวันเวลา (ชั่วโมงอาจไม่มีเลข 0 นำหน้า เช่น 9:58:49) เป็น ms โดยถือเป็นเวลาไทย +07:00
 const tms=t=>{const m=String(t||'').match(/(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?Date.UTC(+m[1],m[2]-1,+m[3],m[4]-7,+m[5],+(m[6]||0)):0};
@@ -368,7 +370,7 @@ function render(){
   const cols=[...TYPES.map(t=>[t[0],t[5],d=>d.type===t[0]]),['การตรวจอื่นๆ','oth',d=>!!d.other]];
   $('tS').innerHTML='<tr><th class="c-lbl">การตรวจ</th>'+units.map(u=>`<th class="c-unit">${u.replace('สภ.','สภ.<br>')}</th>`).join('')+'<th class="c-red">รวมทุก<br>สภ.</th></tr>'
    +cols.map(c=>`<tr><td class="c-lbl gc-${c[1]}">${c[0]}</td>`+units.map(u=>`<td${gcl(c[1])}>${SD.filter(d=>d.unit===u&&c[2](d)).length}</td>`).join('')+`<td class="c-red"><b>${SD.filter(c[2]).length}</b></td></tr>`).join('')
-   +'<tr class="tot"><td class="c-lbl">รวม</td>'+units.map(u=>`<td>${SD.filter(d=>d.unit===u).length}</td>`).join('')+`<td>${SD.length}</td></tr>`;
+   +'<tr class="tot"><td class="c-lbl">รวม</td>'+units.map(u=>`<td>${sumChk(SD.filter(d=>d.unit===u))}</td>`).join('')+`<td>${sumChk(SD)}</td></tr>`;
   $('tE').innerHTML='<tr><th>วันเวลา</th><th>การตรวจ</th><th>ผู้รายงาน</th><th>สถานที่</th><th class="noprint"></th></tr>'+m.slice().reverse().map(d=>`<tr><td>${esc(d.time)}</td><td>${esc(lbl(d))} ${esc(d.tdetail)}</td><td>${esc(d.name)}<br>${esc(d.pos)}</td><td>${esc(d.place)}</td><td class="noprint"><button class="b-blue" onclick="openForm('${d.id}')">แก้ไข</button> <button onclick="del('${d.id}')">ลบ</button></td></tr>`).join('');
 }
 function subTable(rows){
@@ -569,14 +571,14 @@ function renderPer(){
   if(!$('pDate').value)return;
   const [a,b]=perRange(),u=$('pUnit').value;
   const rows=DATA.filter(r=>r.unit===u&&(r.time||'').slice(0,10)>=a&&(r.time||'').slice(0,10)<=b);
-  $('pTitle').textContent=u+' - '+{day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[per]+' ('+thDate(a)+(a!==b?' ถึง '+thDate(b):'')+') รวม '+rows.length+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้');
+  $('pTitle').textContent=u+' - '+{day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[per]+' ('+thDate(a)+(a!==b?' ถึง '+thDate(b):'')+') รวม '+sumChk(rows)+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้');
   chart('chP',rows,'name');$('tP2').innerHTML=subTable(rows);document.querySelectorAll('#tP2 tr').forEach(tr=>{const c=tr.children[0];if(c&&tr.children.length>1)c.classList.add('c-name')});
   const names=[...new Set(rows.map(r=>r.name))];
   const cols=[...TYPES.map(t=>[t[0],t[5],d=>d.type===t[0]]),['การตรวจอื่นๆ','oth',d=>!!d.other]];
   const pos=n=>esc((rows.find(r=>r.name===n)||{}).pos);
   $('tP').innerHTML=!names.length?'<tr><td>ไม่มีข้อมูลในช่วงนี้</td></tr>':'<tr><th class="c-lbl">การตรวจ</th>'+names.map(n=>`<th class="c-name">${esc(n)}<br><small>${pos(n)}</small></th>`).join('')+'<th class="c-tot">รวม</th></tr>'
    +cols.map(c=>`<tr><td class="c-lbl gc-${c[1]}">${c[0]}</td>`+names.map(n=>`<td${gcl(c[1])}>${rows.filter(r=>r.name===n&&c[2](r)).length}</td>`).join('')+`<td class="c-tot"><b>${rows.filter(c[2]).length}</b></td></tr>`).join('')
-   +'<tr class="tot"><td class="c-lbl">รวม</td>'+names.map(n=>`<td>${rows.filter(r=>r.name===n).length}</td>`).join('')+`<td>${rows.length}</td></tr>`;
+   +'<tr class="tot"><td class="c-lbl">รวม</td>'+names.map(n=>`<td>${sumChk(rows.filter(r=>r.name===n))}</td>`).join('')+`<td>${sumChk(rows)}</td></tr>`;
 }
 $('pUnit').innerHTML=Object.keys(UNITS).map(u=>opt(u)).join('');
 $('pDate').value=ymd(new Date());
@@ -593,7 +595,7 @@ function sumRange(){
 function sumRows(){const r=sumRange();return r?DATA.filter(d=>{const t=(d.time||'').slice(0,10);return t>=r[0]&&t<=r[1]}):DATA}
 function renderSumTitle(rows){
   const r=sumRange();
-  $('sTitle').textContent=r?{day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[sPer]+' ('+thDate(r[0])+(r[0]!==r[1]?' ถึง '+thDate(r[1]):'')+') รวม '+rows.length+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้'):'ข้อมูลทั้งหมด รวม '+rows.length+' ครั้ง';
+  $('sTitle').textContent=r?{day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[sPer]+' ('+thDate(r[0])+(r[0]!==r[1]?' ถึง '+thDate(r[1]):'')+') รวม '+sumChk(rows)+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้'):'ข้อมูลทั้งหมด รวม '+sumChk(rows)+' ครั้ง';
   document.querySelectorAll('#sChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.p===sPer));
   $('sCtl').style.display=sPer==='all'?'none':'';
 }
