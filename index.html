@@ -118,6 +118,18 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 #tS th{font-size:.66rem;vertical-align:bottom}
 #tS td.c-lbl,#tS th.c-lbl{width:128px;min-width:0;text-align:left;padding-left:5px}
 @media(max-width:760px){#tS{width:auto;min-width:640px}}
+/* ตารางสรุปรายบุคคล: ผู้รายงานอยู่บนคอลัมน์ หัวข้อการตรวจเรียงลงมา แถวรวมล่างสุด */
+#tPbox{max-height:75vh;overflow:auto}
+#tP{border-collapse:separate;border-spacing:0;font-size:.7rem}
+#tP th,#tP td{border-bottom:1px solid #d5dce6;border-right:1px solid #e3e8ef;padding:4px 3px;text-align:center;min-width:72px;width:72px;overflow-wrap:anywhere;line-height:1.2}
+#tP th{position:sticky;top:0;z-index:3;background:#eef2f7;font-size:.66rem;vertical-align:bottom}
+#tP th small,#tP td small{font-size:.62rem;font-weight:400}
+#tP td.c-lbl,#tP th.c-lbl{position:sticky;left:0;z-index:2;background:#fff;text-align:left;min-width:128px;width:128px;padding-left:5px}
+#tP th.c-lbl{z-index:4;background:#eef2f7}
+#tP th.c-tot{color:#d00000}
+#tP tr.tot td{position:sticky;bottom:0;z-index:2;background:#fff;border-top:2px solid #d00000;color:#d00000;font-weight:700}
+#tP tr.tot td.c-lbl{z-index:3}
+@media print{#tPbox{max-height:none;overflow:visible}#tP th,#tP td.c-lbl,#tP tr.tot td{position:static}}
 </style>
 </head>
 <body>
@@ -188,7 +200,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
     </div>
     <h3 id="pTitle"></h3>
     <canvas id="chP"></canvas>
-    <div style="overflow:auto"><table id="tP"></table></div>
+    <div id="tPbox"><table id="tP"></table></div>
     <h3>จำนวนครั้งการตรวจอื่นๆ (ช่วงที่เลือก)</h3>
     <div style="overflow:auto"><table id="tP2"></table></div>
     <div class="noprint ctl2" style="margin-top:12px"><button type="button" onclick="back()">ย้อนกลับ</button><button type="button" class="b-blue" onclick="window.print()">พิมพ์รายงาน</button></div>
@@ -550,7 +562,10 @@ function renderPer(){
   chart('chP',rows,'name');$('tP2').innerHTML=subTable(rows);document.querySelectorAll('#tP2 tr').forEach(tr=>{const c=tr.children[0];if(c&&tr.children.length>1)c.classList.add('c-name')});
   const names=[...new Set(rows.map(r=>r.name))];
   const cols=[...TYPES.map(t=>[t[0],t[5],d=>d.type===t[0]]),['การตรวจอื่นๆ','oth',d=>!!d.other]];
-  $('tP').innerHTML='<tr><th class="c-name">ผู้รายงาน</th>'+cols.map(c=>`<th${gcl(c[1])}>${c[0]}</th>`).join('')+'<th>รวม</th></tr>'+names.map(n=>{const x=rows.filter(r=>r.name===n);return`<tr><td class="c-name">${esc(n)}<br><small>${esc(x[0].pos)}</small></td>`+cols.map(c=>`<td${gcl(c[1])}>${x.filter(c[2]).length}</td>`).join('')+`<td class="c-tot"><b>${x.length}</b></td></tr>`}).join('');
+  const pos=n=>esc((rows.find(r=>r.name===n)||{}).pos);
+  $('tP').innerHTML=!names.length?'<tr><td>ไม่มีข้อมูลในช่วงนี้</td></tr>':'<tr><th class="c-lbl">การตรวจ</th>'+names.map(n=>`<th class="c-name">${esc(n)}<br><small>${pos(n)}</small></th>`).join('')+'<th class="c-tot">รวม</th></tr>'
+   +cols.map(c=>`<tr><td class="c-lbl gc-${c[1]}">${c[0]}</td>`+names.map(n=>`<td${gcl(c[1])}>${rows.filter(r=>r.name===n&&c[2](r)).length}</td>`).join('')+`<td class="c-tot"><b>${rows.filter(c[2]).length}</b></td></tr>`).join('')
+   +'<tr class="tot"><td class="c-lbl">รวม</td>'+names.map(n=>`<td>${rows.filter(r=>r.name===n).length}</td>`).join('')+`<td>${rows.length}</td></tr>`;
 }
 $('pUnit').innerHTML=Object.keys(UNITS).map(u=>opt(u)).join('');
 $('pDate').value=ymd(new Date());
