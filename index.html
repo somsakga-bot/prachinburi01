@@ -195,11 +195,12 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
     <div class="noprint ctl">
       <select id="pUnit" aria-label="หน่วยรายงาน"></select>
       <div class="chips" id="pChips">
+        <button type="button" class="chip" data-p="all">ทั้งหมด</button>
         <button type="button" class="chip on" data-p="day">รายวัน</button>
         <button type="button" class="chip" data-p="week">รายสัปดาห์</button>
         <button type="button" class="chip" data-p="month">รายเดือน</button>
       </div>
-      <div class="ctl2"><button type="button" onclick="shiftPer(-1)">&lt; ก่อนหน้า</button><input type="date" id="pDate" aria-label="เลือกวันที่"><button type="button" onclick="shiftPer(1)">ถัดไป &gt;</button></div>
+      <div class="ctl2" id="pCtl"><button type="button" onclick="shiftPer(-1)">&lt; ก่อนหน้า</button><input type="date" id="pDate" aria-label="เลือกวันที่"><button type="button" onclick="shiftPer(1)">ถัดไป &gt;</button></div>
     </div>
     <h3 id="pTitle"></h3>
     <canvas id="chP"></canvas>
@@ -311,7 +312,7 @@ function norm(d){
 }
 const pcol=d=>{if(!d.type)return GCOL.oth;const t=TYPES.find(x=>x[0]===d.type);return t?GCOL[t[5]]:'#6c757d'};
 const chk=d=>(TNAMES.includes(d.type)?1:0)+(d.other?1:0);
-const sumChk=rows=>rows.length; // ผลรวม = จำนวนรายงาน (รวมรายงานที่เป็นการตรวจอื่นๆ ด้วย)
+const sumChk=rows=>rows.reduce((a,d)=>a+chk(d),0); // ผลรวม = 18 รายการ + การตรวจอื่นๆ
 const lbl=d=>[d.type,d.other].filter(Boolean).join(' › ');
 // แปลงวันเวลา (ชั่วโมงอาจไม่มีเลข 0 นำหน้า เช่น 9:58:49) เป็น ms โดยถือเป็นเวลาไทย +07:00
 const tms=t=>{const m=String(t||'').match(/(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?Date.UTC(+m[1],m[2]-1,+m[3],m[4]-7,+m[5],+(m[6]||0)):0};
@@ -556,12 +557,14 @@ let per='day';
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const thDate=t=>{const [y,m,d]=t.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})};
 function perRange(){
+  if(per==='all')return null;
   const [y,m,d]=$('pDate').value.split('-').map(Number),dt=new Date(y,m-1,d);
   if(per==='day')return[ymd(dt),ymd(dt)];
   if(per==='week'){const w=(dt.getDay()+6)%7;return[ymd(new Date(y,m-1,d-w)),ymd(new Date(y,m-1,d-w+6))]}
   return[ymd(new Date(y,m-1,1)),ymd(new Date(y,m,0))];
 }
 function shiftPer(n){
+  if(per==='all')return;
   const [y,m,d]=$('pDate').value.split('-').map(Number);
   $('pDate').value=ymd(per==='day'?new Date(y,m-1,d+n):per==='week'?new Date(y,m-1,d+7*n):new Date(y,m-1+n,1));
   renderPer();
@@ -569,9 +572,10 @@ function shiftPer(n){
 function openPer(){$('pUnit').value=cur;show('vPer')}
 function renderPer(){
   if(!$('pDate').value)return;
-  const [a,b]=perRange(),u=$('pUnit').value;
-  const rows=DATA.filter(r=>r.unit===u&&(r.time||'').slice(0,10)>=a&&(r.time||'').slice(0,10)<=b);
-  $('pTitle').textContent=u+' - '+{day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[per]+' ('+thDate(a)+(a!==b?' ถึง '+thDate(b):'')+') รวม '+sumChk(rows)+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้');
+  const rg=perRange(),[a,b]=rg||['',''],u=$('pUnit').value;
+  $('pCtl').style.display=rg?'':'none';
+  const rows=DATA.filter(r=>r.unit===u&&(!rg||((r.time||'').slice(0,10)>=a&&(r.time||'').slice(0,10)<=b)));
+  $('pTitle').textContent=u+' - '+(rg?{day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[per]+' ('+thDate(a)+(a!==b?' ถึง '+thDate(b):'')+')':'ข้อมูลทั้งหมด')+' รวม '+sumChk(rows)+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้');
   chart('chP',rows,'name');$('tP2').innerHTML=subTable(rows);document.querySelectorAll('#tP2 tr').forEach(tr=>{const c=tr.children[0];if(c&&tr.children.length>1)c.classList.add('c-name')});
   const names=[...new Set(rows.map(r=>r.name))];
   const cols=[...TYPES.map(t=>[t[0],t[5],d=>d.type===t[0]]),['การตรวจอื่นๆ','oth',d=>!!d.other]];
