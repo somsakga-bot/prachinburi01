@@ -401,6 +401,10 @@ function pick(){const v=$('fSaved').value;if(v){const [n,t]=v.split('|');$('fNam
 $('fSaved').onchange=pick;
 function applyType(sub){
   if(sub!=null)$('fSub').value=sub||'';
+  // เลือกอย่างใดอย่างหนึ่งเท่านั้น: เลือก 18 รายการแล้วงดการตรวจอื่นๆ และเลือกการตรวจอื่นๆ แล้วงด 18 รายการ
+  if($('fType').value)$('fSub').value='';
+  $('fSub').disabled=!!$('fType').value;
+  $('fType').disabled=!!$('fSub').value;
   const t=TYPES.find(t=>t[0]===$('fType').value),o=OTHERS.find(x=>x[0]===$('fSub').value);
   $('lDet').firstChild.textContent=o?o[1]:(t?t[1]:'ระบุ');
   $('fDet').required=!!(o||(t&&t[3]));
