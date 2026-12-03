@@ -54,7 +54,7 @@ h3{margin:8px 0;font-size:1rem;color:var(--navy)}
 #mapBox.full{position:fixed;inset:0;height:auto;z-index:1000;border-radius:0}
 #map{height:100%}
 #fsBtn{position:absolute;top:10px;right:10px;z-index:1100;background:var(--navy)}
-.pin{display:block;width:20px;height:20px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#e60000;border:2px solid #fff;box-shadow:0 0 4px #000}
+.pin{display:block;width:20px;height:20px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--pc,#e60000);border:2px solid #fff;box-shadow:0 0 4px #000}
 canvas{max-height:340px}
 table{width:100%;border-collapse:collapse;font-size:.92rem}
 th,td{border-bottom:1px solid #dde3ec;padding:6px;text-align:left;vertical-align:top}
@@ -95,7 +95,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 @keyframes gblink{0%,100%{color:#e00000;opacity:1}50%{color:#e00000;opacity:.15}}
 .gblink{color:#e00000;animation:gblink 1s step-end infinite;animation-timing-function:ease-in-out}
 /* หมุดแดง 10 ลำดับล่าสุด กระพริบ 30 นาที */
-@keyframes pinblink{0%,100%{opacity:1;box-shadow:0 0 10px 4px #ff2a2a}50%{opacity:.2;box-shadow:0 0 4px #000}}
+@keyframes pinblink{0%,100%{opacity:1;box-shadow:0 0 10px 4px var(--pc,#ff2a2a)}50%{opacity:.2;box-shadow:0 0 4px #000}}
 .pin.pinblink{animation:pinblink 1s ease-in-out infinite}
 /* สีตามกลุ่มการตรวจ 18 รายการ + การตรวจอื่นๆ */
 .gc-org{color:#f57c00;font-weight:700}.gc-blue{color:#0077b6;font-weight:700}.gc-dred{color:#9b111e;font-weight:700}
@@ -130,6 +130,8 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 #tP tr.tot td{position:sticky;bottom:0;z-index:2;background:#fff;border-top:2px solid #d00000;color:#d00000;font-weight:700}
 #tP tr.tot td.c-lbl{z-index:3}
 @media print{#tPbox{max-height:none;overflow:visible}#tP th,#tP td.c-lbl,#tP tr.tot td{position:static}}
+.mlg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:.78rem;justify-content:center}
+.mlg span{display:inline-flex;align-items:center;gap:5px}.mlg i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid #fff;box-shadow:0 0 2px #000}
 </style>
 </head>
 <body>
@@ -156,6 +158,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
   <section class="s-map">
     <h2>แผนที่สถานการณ์ การออกตรวจ</h2>
     <div id="mapBox"><button id="fsBtn" onclick="fs()">ขยายเต็มจอ</button><div id="map"></div></div>
+    <div id="mapLg" class="mlg"></div>
   </section>
   <section class="s-stat">
     <h2>สถิติการรายงานของผู้รายงานแต่ละราย - <span id="stU"></span></h2>
@@ -306,6 +309,7 @@ function norm(d){
   else type=t;
   d.type=type;d.other=other;d.sub=other;return d;
 }
+const pcol=d=>{if(!d.type)return GCOL.oth;const t=TYPES.find(x=>x[0]===d.type);return t?GCOL[t[5]]:'#6c757d'};
 const lbl=d=>[d.type,d.other].filter(Boolean).join(' › ');
 // แปลงวันเวลา (ชั่วโมงอาจไม่มีเลข 0 นำหน้า เช่น 9:58:49) เป็น ms โดยถือเป็นเวลาไทย +07:00
 const tms=t=>{const m=String(t||'').match(/(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?Date.UTC(+m[1],m[2]-1,+m[3],m[4]-7,+m[5],+(m[6]||0)):0};
@@ -326,6 +330,7 @@ const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Worl
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OSM'});
 L.control.layers({'ภาพดาวเทียม':sat,'แผนที่ถนน':osm}).addTo(map);
 lay=L.layerGroup().addTo(map);
+$('mapLg').innerHTML=[['org','การอบรมปล่อยแถวสายตรวจ'],['blue','ตรวจจุดเสี่ยง (ธนาคาร ร้านทอง ปั๊มน้ำมัน ฯลฯ)'],['dred','จุดตรวจ ว.43 / จุดสกัด'],['grn','stop walk & talk / ว.10 / cctv / ประวัติกลุ่มเสี่ยง / ยึดรถ / ปิดล้อม'],['pur','ตีวงสุรา'],['pink','ประชุมวิเคราะห์อาชญากรรม'],['oth','การตรวจอื่นๆ']].map(([g,t])=>`<span><i style="background:${GCOL[g]}"></i>${t}</span>`).join('');
 
 function doFocus(){if(!latestFocus)return;focusId=latestFocus.id;map.setView([latestFocus.la,latestFocus.ln],15)}
 function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));window.scrollTo(0,0);if(v==='vHome')setTimeout(()=>{map.invalidateSize();doFocus()},50);render()}
@@ -351,7 +356,7 @@ function render(){
     const pb=top10.has(d)&&pinFresh(d.time);
     if(pb&&(!latest||tms(d.time)>=tms(latest.time)))latest=d;
     const ph=[d.p1,d.p2,d.p3,d.p4].filter(Boolean).map(p=>`<a href="${esc(p)}" target="_blank"><img src="${esc(p)}"></a>`).join('');
-    L.marker([la,ln],{icon:L.divIcon({className:'',html:'<span class="pin'+(pb?' pinblink" data-t="'+esc(d.time):'')+'"></span>',iconSize:[20,20],iconAnchor:[10,20]})}).addTo(lay)
+    L.marker([la,ln],{icon:L.divIcon({className:'',html:'<span class="pin'+(pb?' pinblink" data-t="'+esc(d.time):'')+'" style="--pc:'+pcol(d)+'"></span>',iconSize:[20,20],iconAnchor:[10,20]})}).addTo(lay)
      .bindPopup(`<div class="pop"><b>${esc(lbl(d))}</b> ${esc(d.tdetail)}<br>${esc(d.name)} (${esc(d.pos)})<br>${esc(d.place)}<br>${d.geo?'สถานที่ถ่ายภาพ: '+esc(d.geo)+'<br>':''}${esc(d.time)}<br>ผลตรวจ: ${esc(d.result)||'-'}<br>จับกุม: ${esc(d.arrest)||'-'}<br>${ph}</div>`)});
   latestFocus=latest?{id:latest.id,la:+latest.lat,ln:+latest.lng}:null;
   if(latestFocus&&view==='vHome'&&focusId!==latestFocus.id)doFocus();
