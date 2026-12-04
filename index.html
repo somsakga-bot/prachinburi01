@@ -255,7 +255,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
       <div class="hint" id="dbg" style="color:#8c1c2b"></div>
       <label>เลขพิกัด (อัตโนมัติ)<input id="fCoord" readonly placeholder="ได้อัตโนมัติเมื่อเปิดกล้อง"></label>
     <label>สถานที่ถ่ายภาพ (อัตโนมัติ)<input id="fGeo" readonly placeholder="ระบบค้นหาชื่อสถานที่จากพิกัดให้เอง"></label>
-    <div class="hint" id="gps">พิกัดจะบันทึกอัตโนมัติเมื่อถ่ายภาพ (สูงสุด 4 ภาพต่อจุด ภาพจะถูกย่อให้ต่ำกว่า 3 MB)</div>
+    <div class="hint" id="gps">พิกัดจะบันทึกอัตโนมัติเมื่อถ่ายภาพ (สูงสุด 8 ภาพต่อจุด ภาพจะถูกย่อให้ต่ำกว่า 3 MB)</div>
     </div>
     <label>ผลการตรวจสอบเหตุ (ระบุ)<select id="fResSel" class="ph"></select><textarea id="fRes" rows="2"></textarea></label>
     <label>การจับกุม (ระบุ)<select id="fArrSel" class="ph"></select><textarea id="fArr" rows="2"></textarea></label>
@@ -513,11 +513,11 @@ async function flipCam(){
   catch(e){facing=old;try{await startStream()}catch(_){}$('camMsg').textContent='สลับกล้องไม่ได้ (เครื่องอาจมีกล้องเดียวหรือไม่อนุญาต)'}
 }
 async function openCam(){
-  if(photos.length>=4)return alert('บันทึกภาพได้ไม่เกิน 4 ภาพต่อจุด');
+  if(photos.length>=8)return alert('บันทึกภาพได้ไม่เกิน 8 ภาพต่อจุด');
   getPos();
   try{
     await startStream();
-    $('camLay').classList.add('on');$('camCnt').textContent=photos.length+'/4';
+    $('camLay').classList.add('on');$('camCnt').textContent=photos.length+'/8';
   }catch(err){
     dbg('เปิดกล้องไม่ได้ ('+(err.name||err.message)+') กรุณาอนุญาตการใช้กล้องของเว็บนี้ในเบราว์เซอร์ แล้วลองใหม่');
   }
@@ -531,9 +531,9 @@ function shoot(){
   let q=.85,d;do{d=c.toDataURL('image/jpeg',q);q-=.1}while(d.length*.75>2.8e6&&q>.3);
   photos.push(d);
   $('th').innerHTML=photos.map(p=>`<img src="${p}">`).join('');
-  dbg('เพิ่มภาพแล้ว '+photos.length+'/4 ('+Math.round(d.length*.75/1024)+' KB)');
-  saveDraft();$('camCnt').textContent=photos.length+'/4';
-  if(photos.length>=4)closeCam();else $('camMsg').textContent='บันทึกภาพที่ '+photos.length+' แล้ว ถ่ายต่อหรือกดปิดกล้อง';
+  dbg('เพิ่มภาพแล้ว '+photos.length+'/8 ('+Math.round(d.length*.75/1024)+' KB)');
+  saveDraft();$('camCnt').textContent=photos.length+'/8';
+  if(photos.length>=8)closeCam();else $('camMsg').textContent='บันทึกภาพที่ '+photos.length+' แล้ว ถ่ายต่อหรือกดปิดกล้อง';
 }
 async function geocode(la,ln){
   $('fGeo').value='กำลังค้นหาชื่อสถานที่...';
