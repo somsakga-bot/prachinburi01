@@ -852,7 +852,7 @@ const galFresh=d=>{const t=tms(d.time);return t&&Date.now()-t<900000&&Date.now()
 setInterval(()=>{document.querySelectorAll('.gblink').forEach(b=>{if(!galFresh({time:b.dataset.t}))b.classList.remove('gblink')})},5000);
 function renderGal(){
   const u=$('gUnit').value;
-  GAL=DATA.filter(d=>(!u||d.unit===u)&&PH(d).length).map((d,k)=>[d,k]).sort((a,b)=>tms(b[0].time)-tms(a[0].time)||b[1]-a[1]).map(x=>x[0]).slice(0,2000);
+  GAL=DATA.filter(d=>(!u||d.unit===u)&&PH(d).length).map((d,k)=>[d,k]).sort((a,b)=>tms(b[0].time)-tms(a[0].time)||b[1]-a[1]).map(x=>x[0]).slice(0,5000);
   const lim=galPer()*4;
   $('gal').innerHTML=GAL.map((d,i)=>{
     const ph=PH(d);
