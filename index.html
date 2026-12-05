@@ -208,6 +208,10 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
 .bar .dt{display:flex;align-items:center;justify-content:center;border-radius:8px;color:#fff;padding:9px 4px;font-size:.92rem;line-height:1.25;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;cursor:default;user-select:none}
 #dtDate{background:#0e7490}#dtTime{background:#a3263f}
 @media(max-width:640px){.bar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.clg{column-width:215px;column-gap:18px;margin:6px 0 12px;font-size:.78rem}
+.clg>div{display:flex;align-items:center;gap:7px;padding:2px 0;break-inside:avoid;cursor:pointer;line-height:1.25}
+.clg i{width:26px;height:12px;border-radius:2px;flex:none}
+.clg .off{opacity:.35;text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -477,8 +481,15 @@ function subTable(rows){
 function chart(id,rows,key,labels){
   labels=labels||[...new Set(rows.map(r=>r[key]))];
   if(charts[id])charts[id].destroy();
-  charts[id]=new Chart($(id),{type:'bar',data:{labels,datasets:TYPES.map((t,i)=>({label:t[0],backgroundColor:CHC[i],data:labels.map(l=>rows.filter(r=>r[key]===l&&r.types.includes(t[0])).length)})).concat([{label:'การตรวจอื่นๆ',backgroundColor:GCOL.oth,data:labels.map(l=>rows.filter(r=>r[key]===l&&r.other).length)}])},
-   options:{responsive:true,scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
+  const ds=TYPES.map((t,i)=>({label:t[0],backgroundColor:CHC[i],data:labels.map(l=>rows.filter(r=>r[key]===l&&r.types.includes(t[0])).length)}))
+    .concat([{label:'การตรวจอื่นๆ',backgroundColor:GCOL.oth,data:labels.map(l=>rows.filter(r=>r[key]===l&&r.other).length)}]);
+  const ch=charts[id]=new Chart($(id),{type:'bar',data:{labels,datasets:ds},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
+  // คำอธิบายสีแบบจัดเป็นคอลัมน์เรียงลงมา (กดที่รายการเพื่อซ่อน/แสดงข้อมูลชุดนั้น)
+  let lg=$(id+'_lg');
+  if(!lg){lg=document.createElement('div');lg.id=id+'_lg';lg.className='clg';$(id).insertAdjacentElement('beforebegin',lg)}
+  lg.innerHTML=ds.map((d,k)=>`<div data-k="${k}" title="กดเพื่อซ่อน/แสดง"><i style="background:${d.backgroundColor}"></i><span>${esc(d.label)}</span></div>`).join('');
+  lg.onclick=e=>{const el=e.target.closest('[data-k]');if(!el)return;const k=+el.dataset.k;ch.setDatasetVisibility(k,!ch.isDatasetVisible(k));el.classList.toggle('off',!ch.isDatasetVisible(k));ch.update()};
 }
 async function del(id){
   if(!confirm('ยืนยันลบรายการนี้?'))return;
