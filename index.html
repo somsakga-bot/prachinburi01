@@ -195,6 +195,13 @@ body.pv #tP th.c-tot,body.pv #tP td.c-tot,body.pv #tS th.c-red,body.pv #tS td.c-
 body.pv #tP th.c-name{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;vertical-align:bottom;text-align:left;font-size:.5rem;padding:3px 0}
 body.pv #tP th.c-name small{font-size:.5rem}
 body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right:auto}
+/* ตารางสรุปรายบุคคลบนหน้าจอ: ชื่อผู้รายงานแนวตั้ง บีบคอลัมน์ให้พอดีกรอบอัตโนมัติ */
+#tP{width:100%;table-layout:fixed;font-size:.64rem}
+#tP th,#tP td{min-width:0;width:auto;padding:3px 1px;overflow-wrap:anywhere}
+#tP th.c-lbl,#tP td.c-lbl{width:112px;min-width:0}
+#tP th.c-tot,#tP td.c-tot{width:34px}
+#tP th.c-name{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;vertical-align:bottom;text-align:left;font-size:.56rem;padding:4px 0}
+#tP th.c-name small{font-size:.52rem}
 </style>
 </head>
 <body>
@@ -444,7 +451,7 @@ function render(){
   const units=Object.keys(UNITS);
   const SD=sumRows();renderSumTitle(SD);
   chart('chS',SD,'unit',units);
-  renderPer();renderGal();
+  renderPer();fitTables();renderGal();
   const cols=[...TYPES.map(t=>[t[0],t[5],d=>d.types.includes(t[0])]),['การตรวจอื่นๆ','oth',d=>!!d.other]];
   $('tS').innerHTML='<tr><th class="c-lbl">การตรวจ</th>'+units.map(u=>`<th class="c-unit">${u.replace('สภ.','สภ.<br>')}</th>`).join('')+'<th class="c-red">รวมทุก<br>สภ.</th></tr>'
    +cols.map(c=>`<tr><td class="c-lbl gc-${c[1]}">${c[0]}</td>`+units.map(u=>`<td${gcl(c[1])}>${SD.filter(d=>d.unit===u&&c[2](d)).length}</td>`).join('')+`<td class="c-red"><b>${SD.filter(c[2]).length}</b></td></tr>`).join('')
@@ -713,11 +720,12 @@ let pz=1;
 function fitTables(){
   ['tP','tS'].forEach(id=>{
     const t=$(id);if(!t)return;t.style.zoom='';
-    if(!document.body.classList.contains('pv'))return;
+    if(id==='tS'&&!document.body.classList.contains('pv'))return;
     const w=t.scrollWidth,c=t.clientWidth;
     if(w>c+2)t.style.zoom=Math.max(.3,c/w);
   });
 }
+window.addEventListener('resize',()=>{clearTimeout(window._ft);window._ft=setTimeout(fitTables,120)});
 function pvSet(z){pz=Math.max(.3,Math.min(3,Math.round(z*100)/100));document.body.style.setProperty('--pz',pz);$('pvPct').textContent=Math.round(pz*100)+'%';fitTables();setTimeout(()=>{fitTables();window.dispatchEvent(new Event('resize'));try{map.invalidateSize()}catch(_){}},60)}
 const pvZoom=d=>pvSet(pz+d);
 function pvFit(){pvSet(Math.min(1,(window.innerWidth-16)/Math.max(document.documentElement.scrollWidth/pz,320)))}
@@ -779,7 +787,7 @@ function renderPer(){
   $('pCtl').style.display=rg?'':'none';
   const rows=DATA.filter(r=>r.unit===u&&(!rg||((r.time||'').slice(0,10)>=a&&(r.time||'').slice(0,10)<=b)));
   $('pTitle').textContent=u+' - '+(rg?{day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[per]+' ('+thDate(a)+(a!==b?' ถึง '+thDate(b):'')+')':'ข้อมูลทั้งหมด')+' รวม '+sumChk(rows)+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้');
-  chart('chP',rows,'name');$('tP2').innerHTML=subTable(rows);document.querySelectorAll('#tP2 tr').forEach(tr=>{const c=tr.children[0];if(c&&tr.children.length>1)c.classList.add('c-name')});
+  chart('chP',rows,'name');$('tP2').innerHTML=subTable(rows);fitTables();document.querySelectorAll('#tP2 tr').forEach(tr=>{const c=tr.children[0];if(c&&tr.children.length>1)c.classList.add('c-name')});
   const names=[...new Set(rows.map(r=>r.name))];
   const cols=[...TYPES.map(t=>[t[0],t[5],d=>d.types.includes(t[0])]),['การตรวจอื่นๆ','oth',d=>!!d.other]];
   const pos=n=>esc((rows.find(r=>r.name===n)||{}).pos);
