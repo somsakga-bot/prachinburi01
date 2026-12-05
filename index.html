@@ -171,6 +171,12 @@ body.pv #tS th,body.pv #tS td.c-lbl,body.pv #tS tr.tot td,body.pv #tP th,body.pv
 .hero .pf figcaption b{display:block}
 .hero .pf figcaption span{display:block;font-size:.92em;opacity:.95}
 @media(max-width:600px){.hero{height:190px}}
+/* โลโก้: กรอบวงรีแนวตั้งเหมือนภาพผู้บังคับบัญชา (ไม่ตัดตราโลโก้) */
+.hero .hl .logo{height:clamp(64px,10vw,110px);aspect-ratio:.72;width:auto;border-radius:50%;object-fit:contain;padding:6px 3px;border:3px solid #fff;background:#fff;box-shadow:0 2px 8px #0006}
+/* ชื่อ-นามสกุลอยู่แถวเดียวกัน */
+.hero .pf{width:auto}
+.hero .pf figcaption{font-size:clamp(.52rem,1.25vw,.78rem)}
+.hero .pf figcaption b,.hero .pf figcaption span{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -385,7 +391,7 @@ const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Worl
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OSM'});
 L.control.layers({'ภาพดาวเทียม':sat,'แผนที่ถนน':osm}).addTo(map);
 lay=L.layerGroup().addTo(map);
-$('mapLg').innerHTML=[['org','การอบรมปล่อยแถวสายตรวจ'],['blue','ตรวจจุดเสี่ยง (ธนาคาร ร้านทอง ปั๊มน้ำมัน ฯลฯ)'],['dred','จุดตรวจ ว.43 / จุดสกัด'],['grn','stop walk & talk / ว.10 / cctv / ประวัติกลุ่มเสี่ยง / ยึดรถ / ปิดล้อม'],['pur','ตีวงสุรา'],['pink','ประชุมวิเคราะห์อาชญากรรม'],['fac','เฝ้าระวังโรงงาน 105 / 106'],['pit','บ่อขยะ/บ่อดิน/บ่อร้าง'],['oth','การตรวจอื่นๆ']].map(([g,t])=>`<span><i style="background:${GCOL[g]}"></i>${t}</span>`).join('');
+$('mapLg').innerHTML=[['org','การอบรมปล่อยแถวสายตรวจ'],['blue','ตรวจจุดเสี่ยง (ธนาคาร ร้านทอง ปั๊มน้ำมัน ฯลฯ)'],['dred','จุดตรวจ ว.43 / จุดสกัด'],['grn','stop walk & talk / ว.10 / cctv / ประวัติกลุ่มเสี่ยง / ยึดรถ / ปิดล้อม'],['pur','ตีวงสุรา'],['pink','ประชุมวิเคราะห์อาชญากรรม'],['fac','เฝ้าระวังโรงงาน 105 / 106'],['pit','บ่อขยะ/บ่อดิน/บ่อร้าง'],['oth','การตรวจอื่นๆ']].map(([g,t])=>`<span><i style="background:${GCOL[g]}"></i>${t}</span>`).join('')+'<span style="opacity:.7">(แผนที่แสดงหมุดย้อนหลัง 3 วัน)</span>';
 
 function doFocus(){if(!latestFocus)return;focusId=latestFocus.id;map.setView([latestFocus.la,latestFocus.ln],15)}
 function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));window.scrollTo(0,0);if(v==='vHome')setTimeout(()=>{map.invalidateSize();doFocus()},50);render()}
@@ -405,9 +411,10 @@ function render(){
   $('k1').textContent=m.length;$('k2').textContent=m.filter(d=>(d.time||'').startsWith(today)).length;$('k3').textContent=new Set(m.map(d=>d.name)).size;
   $('stU').textContent=cur;$('edU').textContent=cur;
   lay.clearLayers();
-  const top10=new Set(m.filter(d=>+d.lat&&+d.lng).map((d,k)=>[d,k]).sort((a,b)=>tms(b[0].time)-tms(a[0].time)||b[1]-a[1]).slice(0,10).map(x=>x[0]));
-  let latest=null;const sp=spreadV43(m);
-  m.forEach(d=>{if(!+d.lat||!+d.lng)return;const [la,ln]=sp.get(d)||[+d.lat,+d.lng];
+  const mm=m.filter(d=>{const t=tms(d.time);return !t||Date.now()-t<=3*864e5}); // แผนที่แสดงเฉพาะหมุดที่ปักไม่เกิน 3 วัน (ข้อมูลในชีทยังอยู่)
+  const top10=new Set(mm.filter(d=>+d.lat&&+d.lng).map((d,k)=>[d,k]).sort((a,b)=>tms(b[0].time)-tms(a[0].time)||b[1]-a[1]).slice(0,10).map(x=>x[0]));
+  let latest=null;const sp=spreadV43(mm);
+  mm.forEach(d=>{if(!+d.lat||!+d.lng)return;const [la,ln]=sp.get(d)||[+d.lat,+d.lng];
     const pb=top10.has(d)&&pinFresh(d.time);
     if(pb&&(!latest||tms(d.time)>=tms(latest.time)))latest={id:d.id,time:d.time,lat:la,lng:ln};
     const ph=PH(d).map(p=>`<a href="${esc(p)}" target="_blank"><img src="${esc(p)}"></a>`).join('');
