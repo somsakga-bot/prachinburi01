@@ -177,6 +177,24 @@ body.pv #tS th,body.pv #tS td.c-lbl,body.pv #tS tr.tot td,body.pv #tP th,body.pv
 .hero .pf{width:auto}
 .hero .pf figcaption{font-size:clamp(.52rem,1.25vw,.78rem)}
 .hero .pf figcaption b,.hero .pf figcaption span{white-space:nowrap}
+/* พิมพ์/ตัวอย่างก่อนพิมพ์: ให้ตารางพอดีหน้ากระดาษ ไม่ล้นกรอบ (A4 แนวนอน) */
+@media print{@page{size:A4 landscape;margin:8mm}
+#tPbox,#tSbox{max-height:none;overflow:visible}
+#tP,#tS{width:100%;table-layout:fixed;font-size:.62rem}
+#tP th,#tP td,#tS th,#tS td{min-width:0;padding:2px 1px;overflow-wrap:anywhere}
+#tP th.c-lbl,#tP td.c-lbl,#tS th.c-lbl,#tS td.c-lbl{width:105px;min-width:0;position:static}
+#tP th.c-tot,#tP td.c-tot,#tS th.c-red,#tS td.c-red{width:36px}
+#tP th.c-name{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;vertical-align:bottom;text-align:left;font-size:.55rem;padding:3px 1px}
+#tP th.c-name small{font-size:.5rem}
+}
+body.pv #tPbox,body.pv #tSbox{max-height:none;overflow:visible}
+body.pv #tP,body.pv #tS{width:100%;table-layout:fixed;font-size:.62rem}
+body.pv #tP th,body.pv #tP td,body.pv #tS th,body.pv #tS td{min-width:0;padding:2px 1px;overflow-wrap:anywhere}
+body.pv #tP th.c-lbl,body.pv #tP td.c-lbl,body.pv #tS th.c-lbl,body.pv #tS td.c-lbl{width:105px;min-width:0;position:static}
+body.pv #tP th.c-tot,body.pv #tP td.c-tot,body.pv #tS th.c-red,body.pv #tS td.c-red{width:36px}
+body.pv #tP th.c-name{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;vertical-align:bottom;text-align:left;font-size:.55rem;padding:3px 1px}
+body.pv #tP th.c-name small{font-size:.5rem}
+body.pv>*:not(#pvBar):not(script){max-width:1060px;margin-left:auto;margin-right:auto}
 </style>
 </head>
 <body>
