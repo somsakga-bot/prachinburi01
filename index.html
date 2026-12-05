@@ -97,9 +97,9 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 /* หมุดแดง 10 ลำดับล่าสุด กระพริบ 30 นาที */
 @keyframes pinblink{0%,100%{opacity:1;box-shadow:0 0 10px 4px var(--pc,#ff2a2a)}50%{opacity:.2;box-shadow:0 0 4px #000}}
 .pin.pinblink{animation:pinblink 1s ease-in-out infinite}
-/* สีตามกลุ่มการตรวจ 21 รายการ + การตรวจอื่นๆ */
+/* สีตามกลุ่มการตรวจ 22 รายการ + การตรวจอื่นๆ */
 .gc-org{color:#f57c00;font-weight:700}.gc-blue{color:#0077b6;font-weight:700}.gc-dred{color:#9b111e;font-weight:700}
-.gc-grn{color:#1b7f3b;font-weight:700}.gc-pur{color:#7b2cbf;font-weight:700}.gc-pink{color:#e0408a;font-weight:700}.gc-oth{color:#1a3fd6;font-weight:700}.gc-fac{color:#00897b;font-weight:700}.gc-pit{color:#795548;font-weight:700}
+.gc-grn{color:#1b7f3b;font-weight:700}.gc-pur{color:#7b2cbf;font-weight:700}.gc-pink{color:#e0408a;font-weight:700}.gc-oth{color:#1a3fd6;font-weight:700}.gc-fac{color:#00897b;font-weight:700}.gc-pit{color:#795548;font-weight:700}.gc-sym{color:#b8860b;font-weight:700}
 #tS th,#tP th{font-size:.74rem;line-height:1.2;vertical-align:bottom;min-width:64px}
 #tS td,#tP td{text-align:center}#tS td.c-unit,#tP td.c-name{text-align:left}
 /* ตารางสรุปทุกหน่วย: หน่วยอยู่บนคอลัมน์ รายการตรวจเรียงลงมา แถวรวมติดท้ายจอ */
@@ -202,6 +202,9 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
 #tP th.c-tot,#tP td.c-tot{width:34px}
 #tP th.c-name{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;vertical-align:bottom;text-align:left;font-size:.56rem;padding:4px 0}
 #tP th.c-name small{font-size:.52rem}
+.hero .pf figcaption{background:rgba(110,12,32,.88);border:1px solid rgba(255,224,102,.7);border-radius:8px;padding:2px 7px;margin-top:4px;text-shadow:0 1px 2px #000;box-shadow:0 2px 6px #0007}
+.hero .pf figcaption b{color:#ffe066;font-weight:800}
+.hero .pf figcaption span{color:#fff;font-weight:600}
 </style>
 </head>
 <body>
@@ -302,7 +305,7 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
     <label>ยศ ชื่อ นามสกุล<input id="fName" required></label>
     <label>เบอร์โทร<input id="fTel" type="tel" list="telList" autocomplete="off" required><datalist id="telList"></datalist></label>
     <label>ชื่อผู้บันทึกข้อมูล (บังคับ)<input id="fRec" required></label>
-    <div class="lbl">การตรวจ 21 รายการ <small id="tCnt" style="font-weight:400;color:#555">(เลือกได้หลายรายการ)</small><div id="fTypeBox" class="tbox"></div><input id="fType" type="text" tabindex="-1" aria-hidden="true" style="display:none"></div>
+    <div class="lbl">การตรวจ 22 รายการ <small id="tCnt" style="font-weight:400;color:#555">(เลือกได้หลายรายการ)</small><div id="fTypeBox" class="tbox"></div><input id="fType" type="text" tabindex="-1" aria-hidden="true" style="display:none"></div>
     <label id="lSub">การตรวจอื่นๆ<select id="fSub"></select></label>
     <label id="lDet">ระบุ<input id="fDet" required></label>
     <label>สถานที่<input id="fPlace" required></label>
@@ -334,9 +337,9 @@ const UNITS = {
  'สภ.ระเบาะไผ่':[13.8574064,101.5351682,13.33],'สภ.สระบัว':[13.8126069,101.6599919,13.5],
  'สภ.วังตะเคียน':[13.8286729,101.8645303,14.08],'สภ.วังขอนแดง':[14.2219875,101.8922744,16]};
 const POS=['ผกก.สภ.','รอง ผกก.ป','รอง ผกก.สส.','รอง ผกก.สอบสวน','สวป.','สวป.(ชมส.)','สว.สส.','สว.สอบสวน','ร้อยเวร 20','ร้อยเวร 30','สายตรวจจราจร','สายตรวจเขต...ระบุ','ชุดสืบสวน'];
-// ----- การตรวจ 21 รายการ (ชื่อ, กลุ่มสี, ป้ายช่องระบุ, บังคับระบุ) -----
-const GCOL={org:'#f57c00',blue:'#0077b6',dred:'#9b111e',grn:'#1b7f3b',pur:'#7b2cbf',pink:'#e0408a',oth:'#1a3fd6',fac:'#00897b',pit:'#795548'};
-const GHUE={org:[28,100],blue:[201,100],dred:[355,78],grn:[140,62],pur:[273,60],pink:[333,72],oth:[228,75],fac:[174,100],pit:[16,25]};
+// ----- การตรวจ 22 รายการ (ชื่อ, กลุ่มสี, ป้ายช่องระบุ, บังคับระบุ) -----
+const GCOL={org:'#f57c00',blue:'#0077b6',dred:'#9b111e',grn:'#1b7f3b',pur:'#7b2cbf',pink:'#e0408a',oth:'#1a3fd6',fac:'#00897b',pit:'#795548',sym:'#b8860b'};
+const GHUE={org:[28,100],blue:[201,100],dred:[355,78],grn:[140,62],pur:[273,60],pink:[333,72],oth:[228,75],fac:[174,100],pit:[16,25],sym:[43,90]};
 const T18=[
  ['การอบรมปล่อยแถวสายตรวจ','org','รายละเอียด (ถ้ามี)',false],
  ['ธนาคาร','blue','ชื่อสถานที่/รายละเอียด (ถ้ามี)',false],
@@ -358,12 +361,12 @@ const T18=[
  ['ประชุมวิเคราะห์อาชญากรรม','pink','ประชุมวิเคราะห์อาชญากรรม (ระบุ)',true],
  ['ตรวจเฝ้าระวังโรงงาน 105','fac','ชื่อโรงงาน/สถานที่ (ถ้ามี)',false],
  ['ตรวจเฝ้าระวังโรงงาน 106','fac','ชื่อโรงงาน/สถานที่ (ถ้ามี)',false],
- ['ตรวจบ่อขยะ/บ่อดิน/บ่อร้าง','pit','ชื่อสถานที่ (ถ้ามี)',false]
+ ['ตรวจบ่อขยะ/บ่อดิน/บ่อร้าง','pit','ชื่อสถานที่ (ถ้ามี)',false],
+ ['ตรวจสัมพันธ์','sym','ตรวจสัมพันธ์กับ (ระบุ)',true]
 ];
 const TYPES=T18.map(([n,g,lab,req])=>[n,lab,null,req,n,g]);
 // ----- การตรวจอื่นๆ (ชื่อที่เก็บ, ป้ายช่องระบุ, ป้ายตัวเลือก) -----
 const OTHERS=[
- ['ตรวจสัมพันธ์','ตรวจสัมพันธ์กับ (ระบุ)','ตรวจสัมพันธ์กับ ... (ระบุ)'],
  ['ตรวจเยี่ยม','ตรวจเยี่ยม (ระบุ)','ตรวจเยี่ยม ... (ระบุ)'],
  ['ตรวจสอบเหตุ','ตรวจสอบเหตุ (ระบุ)','ตรวจสอบเหตุ ... (ระบุ)']
 ];
@@ -390,6 +393,7 @@ function norm(d){
   const types=[];let other=ONAMES.includes(sb)&&parts.length>1?sb:'';
   if(parts.length<=1){const r=mapOne(parts[0]||'',sb);if(r.type)types.push(r.type);other=r.other}
   else parts.forEach(p=>{const r=mapOne(p,'');if(r.type&&!types.includes(r.type))types.push(r.type);if(r.other&&!other)other=r.other});
+  if(sb==='ตรวจสัมพันธ์'&&!types.includes('ตรวจสัมพันธ์'))types.push('ตรวจสัมพันธ์');
   d.types=types;d.type=types[0]||'';d.other=other;d.sub=other;return d;
 }
 const pcol=d=>{if(!d.types.length)return GCOL.oth;const t=TYPES.find(x=>x[0]===d.types[0]);return t?GCOL[t[5]]:'#6c757d'};
@@ -416,7 +420,7 @@ const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Worl
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OSM'});
 L.control.layers({'ภาพดาวเทียม':sat,'แผนที่ถนน':osm}).addTo(map);
 lay=L.layerGroup().addTo(map);
-$('mapLg').innerHTML=[['org','การอบรมปล่อยแถวสายตรวจ'],['blue','ตรวจจุดเสี่ยง (ธนาคาร ร้านทอง ปั๊มน้ำมัน ฯลฯ)'],['dred','จุดตรวจ ว.43 / จุดสกัด'],['grn','stop walk & talk / ว.10 / cctv / ประวัติกลุ่มเสี่ยง / ยึดรถ / ปิดล้อม'],['pur','ตีวงสุรา'],['pink','ประชุมวิเคราะห์อาชญากรรม'],['fac','เฝ้าระวังโรงงาน 105 / 106'],['pit','บ่อขยะ/บ่อดิน/บ่อร้าง'],['oth','การตรวจอื่นๆ']].map(([g,t])=>`<span><i style="background:${GCOL[g]}"></i>${t}</span>`).join('')+'<span style="opacity:.7">(แผนที่แสดงหมุดย้อนหลัง 3 วัน)</span>';
+$('mapLg').innerHTML=[['org','การอบรมปล่อยแถวสายตรวจ'],['blue','ตรวจจุดเสี่ยง (ธนาคาร ร้านทอง ปั๊มน้ำมัน ฯลฯ)'],['dred','จุดตรวจ ว.43 / จุดสกัด'],['grn','stop walk & talk / ว.10 / cctv / ประวัติกลุ่มเสี่ยง / ยึดรถ / ปิดล้อม'],['pur','ตีวงสุรา'],['pink','ประชุมวิเคราะห์อาชญากรรม'],['fac','เฝ้าระวังโรงงาน 105 / 106'],['pit','บ่อขยะ/บ่อดิน/บ่อร้าง'],['sym','ตรวจสัมพันธ์'],['oth','การตรวจอื่นๆ']].map(([g,t])=>`<span><i style="background:${GCOL[g]}"></i>${t}</span>`).join('')+'<span style="opacity:.7">(แผนที่แสดงหมุดย้อนหลัง 3 วัน)</span>';
 
 function doFocus(){if(!latestFocus)return;focusId=latestFocus.id;map.setView([latestFocus.la,latestFocus.ln],15)}
 function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));window.scrollTo(0,0);if(v==='vHome')setTimeout(()=>{map.invalidateSize();doFocus()},50);render()}
@@ -502,7 +506,7 @@ $('fName').addEventListener('input',()=>{$('fRec').value=$('fName').value});
 
 function applyType(sub){
   if(sub!=null)$('fSub').value=sub||'';
-  // เลือกอย่างใดอย่างหนึ่งเท่านั้น: เลือก 21 รายการแล้วงดการตรวจอื่นๆ และเลือกการตรวจอื่นๆ แล้วงด 21 รายการ
+  // เลือกอย่างใดอย่างหนึ่งเท่านั้น: เลือก 22 รายการแล้วงดการตรวจอื่นๆ และเลือกการตรวจอื่นๆ แล้วงด 22 รายการ
   if($('fType').value)$('fSub').value='';
   $('fSub').disabled=!!$('fType').value;
   const sel=$('fType').value?$('fType').value.split('|'):[];
@@ -708,7 +712,7 @@ async function save(e){
   if(!validName($('fName').value))return alert('กรุณาใส่ ยศ ชื่อ และนามสกุลของผู้รายงานให้ครบ');
   if(!affOK())return;
   if(!$('fRec').value.trim())return alert('กรุณาใส่ชื่อผู้บันทึกข้อมูล');
-  if(!$('fType').value&&!$('fSub').value)return alert('กรุณาเลือกการตรวจ 21 รายการ หรือการตรวจอื่นๆ อย่างน้อย 1 รายการ');
+  if(!$('fType').value&&!$('fSub').value)return alert('กรุณาเลือกการตรวจ 22 รายการ หรือการตรวจอื่นๆ อย่างน้อย 1 รายการ');
   if(!editId&&!photos.length)return alert('กรุณากดบันทึกภาพอย่างน้อย 1 ภาพ');
   if(!editId&&photos.length>maxPhotos())return alert('เลือกการตรวจ '+nSel()+' รายการ บันทึกภาพได้ไม่เกิน '+maxPhotos()+' ภาพ แต่ตอนนี้มี '+photos.length+' ภาพ\nแตะที่ภาพย่อเพื่อลบภาพที่เกิน หรือเลือกการตรวจเพิ่ม');
   busy('กำลังบันทึกรายงาน...');
