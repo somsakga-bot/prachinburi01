@@ -180,21 +180,21 @@ body.pv #tS th,body.pv #tS td.c-lbl,body.pv #tS tr.tot td,body.pv #tP th,body.pv
 /* พิมพ์/ตัวอย่างก่อนพิมพ์: ให้ตารางพอดีหน้ากระดาษ ไม่ล้นกรอบ (A4 แนวนอน) */
 @media print{@page{size:A4 landscape;margin:8mm}
 #tPbox,#tSbox{max-height:none;overflow:visible}
-#tP,#tS{width:100%;table-layout:fixed;font-size:.62rem}
+#tP,#tS{width:100%;table-layout:fixed;font-size:.58rem}
 #tP th,#tP td,#tS th,#tS td{min-width:0;padding:2px 1px;overflow-wrap:anywhere}
-#tP th.c-lbl,#tP td.c-lbl,#tS th.c-lbl,#tS td.c-lbl{width:105px;min-width:0;position:static}
-#tP th.c-tot,#tP td.c-tot,#tS th.c-red,#tS td.c-red{width:36px}
-#tP th.c-name{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;vertical-align:bottom;text-align:left;font-size:.55rem;padding:3px 1px}
+#tP th.c-lbl,#tP td.c-lbl,#tS th.c-lbl,#tS td.c-lbl{width:84px;min-width:0;position:static}
+#tP th.c-tot,#tP td.c-tot,#tS th.c-red,#tS td.c-red{width:30px}
+#tP th.c-name{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;vertical-align:bottom;text-align:left;font-size:.5rem;padding:3px 0}
 #tP th.c-name small{font-size:.5rem}
 }
 body.pv #tPbox,body.pv #tSbox{max-height:none;overflow:visible}
-body.pv #tP,body.pv #tS{width:100%;table-layout:fixed;font-size:.62rem}
+body.pv #tP,body.pv #tS{width:100%;table-layout:fixed;font-size:.58rem}
 body.pv #tP th,body.pv #tP td,body.pv #tS th,body.pv #tS td{min-width:0;padding:2px 1px;overflow-wrap:anywhere}
-body.pv #tP th.c-lbl,body.pv #tP td.c-lbl,body.pv #tS th.c-lbl,body.pv #tS td.c-lbl{width:105px;min-width:0;position:static}
-body.pv #tP th.c-tot,body.pv #tP td.c-tot,body.pv #tS th.c-red,body.pv #tS td.c-red{width:36px}
-body.pv #tP th.c-name{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;vertical-align:bottom;text-align:left;font-size:.55rem;padding:3px 1px}
+body.pv #tP th.c-lbl,body.pv #tP td.c-lbl,body.pv #tS th.c-lbl,body.pv #tS td.c-lbl{width:84px;min-width:0;position:static}
+body.pv #tP th.c-tot,body.pv #tP td.c-tot,body.pv #tS th.c-red,body.pv #tS td.c-red{width:30px}
+body.pv #tP th.c-name{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;vertical-align:bottom;text-align:left;font-size:.5rem;padding:3px 0}
 body.pv #tP th.c-name small{font-size:.5rem}
-body.pv>*:not(#pvBar):not(script){max-width:1060px;margin-left:auto;margin-right:auto}
+body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right:auto}
 </style>
 </head>
 <body>
@@ -709,11 +709,20 @@ async function save(e){
 }
 // ----- ตัวอย่างก่อนพิมพ์: ย่อ/ขยายดูเอกสารก่อนสั่งพิมพ์ -----
 let pz=1;
-function pvSet(z){pz=Math.max(.3,Math.min(3,Math.round(z*100)/100));document.body.style.setProperty('--pz',pz);$('pvPct').textContent=Math.round(pz*100)+'%';setTimeout(()=>{window.dispatchEvent(new Event('resize'));try{map.invalidateSize()}catch(_){}},60)}
+// บีบตารางให้พอดีความกว้างหน้ากระดาษ (ใช้ในโหมดตัวอย่าง/พิมพ์)
+function fitTables(){
+  ['tP','tS'].forEach(id=>{
+    const t=$(id);if(!t)return;t.style.zoom='';
+    if(!document.body.classList.contains('pv'))return;
+    const w=t.scrollWidth,c=t.clientWidth;
+    if(w>c+2)t.style.zoom=Math.max(.3,c/w);
+  });
+}
+function pvSet(z){pz=Math.max(.3,Math.min(3,Math.round(z*100)/100));document.body.style.setProperty('--pz',pz);$('pvPct').textContent=Math.round(pz*100)+'%';fitTables();setTimeout(()=>{fitTables();window.dispatchEvent(new Event('resize'));try{map.invalidateSize()}catch(_){}},60)}
 const pvZoom=d=>pvSet(pz+d);
 function pvFit(){pvSet(Math.min(1,(window.innerWidth-16)/Math.max(document.documentElement.scrollWidth/pz,320)))}
-function openPv(){document.body.classList.add('pv');pvSet(1);window.scrollTo(0,0)}
-function closePv(){document.body.classList.remove('pv');document.body.style.removeProperty('--pz');setTimeout(()=>{window.dispatchEvent(new Event('resize'));try{map.invalidateSize()}catch(_){}},60)}
+function openPv(){document.body.classList.add('pv');pvSet(1);window.scrollTo(0,0);setTimeout(fitTables,150)}
+function closePv(){document.body.classList.remove('pv');fitTables();document.body.style.removeProperty('--pz');setTimeout(()=>{window.dispatchEvent(new Event('resize'));try{map.invalidateSize()}catch(_){}},60)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('pv'))closePv()});
 const busy=t=>{$('busyTxt').textContent=t;$('busySub').style.display='';$('busy').classList.remove('ok');$('busy').classList.add('on')};
 const unbusy=()=>$('busy').classList.remove('on','ok');
