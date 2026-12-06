@@ -215,6 +215,13 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
 .clg>div{display:flex;align-items:center;gap:7px;padding:2px 0;break-inside:avoid;cursor:pointer;line-height:1.25}
 .clg i{width:26px;height:12px;border-radius:2px;flex:none}
 .clg .off{opacity:.35;text-decoration:line-through}
+.clg .rk{border-radius:5px;padding:2px 5px;margin-left:-5px}
+.clg .rkb{display:inline-flex;width:16px;height:16px;border-radius:50%;align-items:center;justify-content:center;font-size:.65rem;font-weight:800;color:#fff;flex:none;margin-left:auto}
+.clg .rk1 .rkb{background:#e00000}.clg .rk2 .rkb{background:#ff8c00}.clg .rk3 .rkb{background:#f2c200;color:#222}
+@keyframes lgb1{0%{background:#e00000;color:#fff}50%{background:transparent;color:inherit}}
+@keyframes lgb2{0%{background:#ff8c00;color:#fff}50%{background:transparent;color:inherit}}
+@keyframes lgb3{0%{background:#ffd400;color:#222}50%{background:transparent;color:inherit}}
+.clg .lgb.rk1{animation:lgb1 1s steps(1) infinite}.clg .lgb.rk2{animation:lgb2 1s steps(1) infinite}.clg .lgb.rk3{animation:lgb3 1s steps(1) infinite}
 </style>
 </head>
 <body>
@@ -481,6 +488,15 @@ function subTable(rows){
     const x=rows.filter(r=>r.name===n&&r.other),m={};x.forEach(r=>m[r.other]=(m[r.other]||0)+1);
     return `<tr><td>${esc(n)}</td><td>${Object.entries(m).map(([k,v])=>esc(k)+' <b>'+v+'</b>').join(' · ')}</td><td><b>${x.length}</b></td></tr>`}).join('');
 }
+// หัวข้อการตรวจที่มีมากที่สุด 3 ลำดับ (รวมทุก สภ. ทุกช่วงเวลา) กระพริบ แดง-ส้ม-เหลือง ตามลำดับ นาน 30 นาที นับจากเวลาที่หัวข้อนั้นถูกรายงานล่าสุด
+const TOP_MS=30*60*1000;
+const topFresh=ms=>ms&&Date.now()-ms<TOP_MS&&Date.now()-ms>-60000;
+function topTopics(){
+  const cols=[...TYPES.map(t=>[t[0],d=>d.types.includes(t[0])]),['การตรวจอื่นๆ',d=>!!d.other]];
+  return cols.map(([name,f])=>{let n=0,last=0;DATA.forEach(d=>{if(f(d)){n++;const t=tms(d.time);if(t>last)last=t}});return{name,n,last}})
+    .filter(x=>x.n>0).sort((a,b)=>b.n-a.n||b.last-a.last).slice(0,3);
+}
+setInterval(()=>{document.querySelectorAll('.clg .lgb').forEach(e=>{if(!topFresh(+e.dataset.t))e.classList.remove('lgb')})},5000);
 function chart(id,rows,key,labels){
   labels=labels||[...new Set(rows.map(r=>r[key]))];
   if(charts[id])charts[id].destroy();
@@ -491,7 +507,11 @@ function chart(id,rows,key,labels){
   // คำอธิบายสีแบบจัดเป็นคอลัมน์เรียงลงมา (กดที่รายการเพื่อซ่อน/แสดงข้อมูลชุดนั้น)
   let lg=$(id+'_lg');
   if(!lg){lg=document.createElement('div');lg.id=id+'_lg';lg.className='clg';$(id).insertAdjacentElement('beforebegin',lg)}
-  lg.innerHTML=ds.map((d,k)=>`<div data-k="${k}" title="กดเพื่อซ่อน/แสดง"><i style="background:${d.backgroundColor}"></i><span>${esc(d.label)}</span></div>`).join('');
+  const tops=topTopics();
+  lg.innerHTML=ds.map((d,k)=>{
+    const r=tops.findIndex(x=>x.name===d.label),rk=r+1,last=r>=0?tops[r].last:0;
+    const cls=rk?'rk rk'+rk+(topFresh(last)?' lgb':''):'';
+    return `<div data-k="${k}" class="${cls}" data-t="${last}" title="${rk?'ตรวจมากเป็นอันดับ '+rk+' (รวมทุก สภ.) - ':''}กดเพื่อซ่อน/แสดง"><i style="background:${d.backgroundColor}"></i><span>${esc(d.label)}</span>${rk?'<b class="rkb">'+rk+'</b>':''}</div>`}).join('');
   lg.onclick=e=>{const el=e.target.closest('[data-k]');if(!el)return;const k=+el.dataset.k;ch.setDatasetVisibility(k,!ch.isDatasetVisible(k));el.classList.toggle('off',!ch.isDatasetVisible(k));ch.update()};
 }
 async function del(id){
