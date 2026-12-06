@@ -91,7 +91,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 #tS .c-unit{color:#9b111e;font-weight:700}
 #tS .c-grn,#tS th.c-grn{color:#1b7f3b;font-weight:700}
 #tS .c-red,#tS th.c-red,#tS .c-red b,#tS tr.tot td{color:#e00000;font-weight:700}
-/* ชื่อ สภ. ที่รายงานล่าสุด กระพริบสีแดง 15 นาที */
+/* ชื่อ สภ. ที่รายงานล่าสุด กระพริบสีแดง 30 นาที */
 @keyframes gblink{0%,100%{color:#e00000;opacity:1}50%{color:#e00000;opacity:.15}}
 .gblink{color:#e00000;animation:gblink 1s step-end infinite;animation-timing-function:ease-in-out}
 /* หมุดแดง 10 ลำดับล่าสุด กระพริบ 30 นาที */
@@ -130,8 +130,11 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 #tP tr.tot td{position:sticky;bottom:0;z-index:2;background:#fff;border-top:2px solid #d00000;color:#d00000;font-weight:700}
 #tP tr.tot td.c-lbl{z-index:3}
 @media print{#tPbox{max-height:none;overflow:visible}#tP th,#tP td.c-lbl,#tP tr.tot td{position:static}}
-.mlg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:.78rem;justify-content:center}
-.mlg span{display:inline-flex;align-items:center;gap:5px}.mlg i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid #fff;box-shadow:0 0 2px #000}
+.mlg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 22px;margin:10px auto 2px;max-width:900px;font-size:.8rem}
+.mlg span{display:flex;align-items:center;gap:7px;line-height:1.25}
+.mlg .mnote{grid-column:1/-1;justify-content:center;opacity:.7;margin-top:2px}
+@media(max-width:820px){.mlg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.mlg{grid-template-columns:1fr}}.mlg i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid #fff;box-shadow:0 0 2px #000}
 .lbl{font-weight:600;font-size:.9rem;display:grid;gap:3px}
 .tbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 10px;max-height:260px;overflow:auto;border:1px solid #b8c2d1;border-radius:8px;padding:6px 8px;background:#fff}
 .tbox label{display:flex;align-items:center;gap:7px;font-size:.88rem;padding:3px 0;cursor:pointer}
@@ -314,7 +317,7 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
     <label>ยศ ชื่อ นามสกุล<input id="fName" required></label>
     <label>เบอร์โทร<input id="fTel" type="tel" list="telList" autocomplete="off" required><datalist id="telList"></datalist></label>
     <label>ชื่อผู้บันทึกข้อมูล (บังคับ)<input id="fRec" required></label>
-    <div class="lbl">การตรวจ 22 รายการ <small id="tCnt" style="font-weight:400;color:#555">(เลือกได้หลายรายการ)</small><div id="fTypeBox" class="tbox"></div><input id="fType" type="text" tabindex="-1" aria-hidden="true" style="display:none"></div>
+    <div class="lbl">การตรวจ 22 รายการ <small id="tCnt" style="font-weight:400;color:#555">(เลือกได้ 2 รายการ โดยรายการที่ 2 ต้องเป็น ตรวจสอบกล้อง cctv เท่านั้น)</small><div id="fTypeBox" class="tbox"></div><input id="fType" type="text" tabindex="-1" aria-hidden="true" style="display:none"></div>
     <label id="lSub">การตรวจอื่นๆ<select id="fSub"></select></label>
     <label id="lDet">ระบุ<input id="fDet" required></label>
     <label>สถานที่<input id="fPlace" required></label>
@@ -429,7 +432,7 @@ const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Worl
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OSM'});
 L.control.layers({'ภาพดาวเทียม':sat,'แผนที่ถนน':osm}).addTo(map);
 lay=L.layerGroup().addTo(map);
-$('mapLg').innerHTML=[['org','การอบรมปล่อยแถวสายตรวจ'],['blue','ตรวจจุดเสี่ยง (ธนาคาร ร้านทอง ปั๊มน้ำมัน ฯลฯ)'],['dred','จุดตรวจ ว.43 / จุดสกัด'],['grn','stop walk & talk / ว.10 / cctv / ประวัติกลุ่มเสี่ยง / ยึดรถ / ปิดล้อม'],['pur','ตีวงสุรา'],['pink','ประชุมวิเคราะห์อาชญากรรม'],['fac','เฝ้าระวังโรงงาน 105 / 106'],['pit','บ่อขยะ/บ่อดิน/บ่อร้าง'],['sym','ตรวจสัมพันธ์'],['oth','การตรวจอื่นๆ']].map(([g,t])=>`<span><i style="background:${GCOL[g]}"></i>${t}</span>`).join('')+'<span style="opacity:.7">(แผนที่แสดงหมุดย้อนหลัง 3 วัน)</span>';
+$('mapLg').innerHTML=[['org','การอบรมปล่อยแถวสายตรวจ'],['blue','ตรวจจุดเสี่ยง (ธนาคาร ร้านทอง ปั๊มน้ำมัน ฯลฯ)'],['dred','จุดตรวจ ว.43 / จุดสกัด'],['grn','stop walk & talk / ว.10 / cctv / ประวัติกลุ่มเสี่ยง / ยึดรถ / ปิดล้อม'],['pur','ตีวงสุรา'],['pink','ประชุมวิเคราะห์อาชญากรรม'],['fac','เฝ้าระวังโรงงาน 105 / 106'],['pit','บ่อขยะ/บ่อดิน/บ่อร้าง'],['sym','ตรวจสัมพันธ์'],['oth','การตรวจอื่นๆ']].map(([g,t])=>`<span><i style="background:${GCOL[g]}"></i>${t}</span>`).join('')+'<span class="mnote">(แผนที่แสดงหมุดย้อนหลัง 3 วัน)</span>';
 
 function doFocus(){if(!latestFocus)return;focusId=latestFocus.id;map.setView([latestFocus.la,latestFocus.ln],15)}
 function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));window.scrollTo(0,0);if(v==='vHome')setTimeout(()=>{map.invalidateSize();doFocus()},50);render()}
@@ -526,9 +529,18 @@ function applyType(sub){
   if($('fType').value)$('fSub').value='';
   $('fSub').disabled=!!$('fType').value;
   const sel=$('fType').value?$('fType').value.split('|'):[];
-  $('fTypeBox').querySelectorAll('input').forEach(c=>{c.checked=sel.includes(c.value);c.disabled=!!$('fSub').value});
+  // เลือกได้ไม่เกิน 2 รายการ และรายการที่ 2 ต้องเป็น ตรวจสอบกล้อง cctv เท่านั้น
+  $('fTypeBox').querySelectorAll('input').forEach(c=>{
+    c.checked=sel.includes(c.value);
+    let off=!!$('fSub').value;
+    if(!off&&!c.checked){
+      if(sel.length>=2)off=true;
+      else if(sel.length===1&&sel[0]!==CCTV&&c.value!==CCTV)off=true;
+    }
+    c.disabled=off;
+  });
   if(typeof renderTh==='function'&&typeof photos!=='undefined')$('camBtn').textContent='บันทึกภาพ (เปิดกล้อง) '+photos.length+'/'+maxPhotos();
-  $('tCnt').textContent=sel.length?'(เลือกแล้ว '+sel.length+' รายการ)':'(เลือกได้หลายรายการ)';
+  $('tCnt').textContent=sel.length?'(เลือกแล้ว '+sel.length+' จาก 2 รายการ'+(sel.length===1&&sel[0]!==CCTV?' - รายการที่ 2 เลือกได้เฉพาะ ตรวจสอบกล้อง cctv':'')+')':'(เลือกได้ 2 รายการ โดยรายการที่ 2 ต้องเป็น ตรวจสอบกล้อง cctv เท่านั้น)';
   const ts=sel.map(n=>TYPES.find(t=>t[0]===n)).filter(Boolean),o=OTHERS.find(x=>x[0]===$('fSub').value);
   $('lDet').firstChild.textContent=o?o[1]:(ts.length===1?ts[0][1]:(ts.length>1?(ts.some(t=>t[3])?'รายละเอียด (ระบุ)':'รายละเอียด (ถ้ามี)'):'ระบุ'));
   $('fDet').required=!!(o||ts.some(t=>t[3]));
@@ -604,7 +616,8 @@ async function flipCam(){
 }
 // จำนวนภาพสูงสุดตามจำนวนการตรวจที่เลือก: 1-2 รายการ = 4 ภาพ, 3 = 6, 4 = 8, 5 ขึ้นไป = 10 ภาพ
 const nSel=()=>$('fType').value?$('fType').value.split('|').filter(Boolean).length:0;
-const maxPhotos=()=>{const n=nSel();return n>=3?Math.min(2*n,10):4};
+const CCTV='ตรวจสอบกล้อง cctv';
+const maxPhotos=()=>4; // บันทึกภาพได้ไม่เกิน 4 ภาพ
 const PH=d=>[1,2,3,4,5,6,7,8,9,10].map(i=>d['p'+i]).filter(Boolean);
 function renderTh(){
   $('th').innerHTML=photos.map((p,i)=>`<img src="${p}" title="แตะเพื่อลบภาพนี้" onclick="delPhoto(${i})">`).join('');
@@ -730,6 +743,7 @@ async function save(e){
   if(!$('fRec').value.trim())return alert('กรุณาใส่ชื่อผู้บันทึกข้อมูล');
   if(!$('fType').value&&!$('fSub').value)return alert('กรุณาเลือกการตรวจ 22 รายการ หรือการตรวจอื่นๆ อย่างน้อย 1 รายการ');
   if(!editId&&!photos.length)return alert('กรุณากดบันทึกภาพอย่างน้อย 1 ภาพ');
+  {const sel=$('fType').value?$('fType').value.split('|').filter(Boolean):[];if(sel.length>2||(sel.length===2&&!sel.includes(CCTV)))return alert('เลือกการตรวจได้สูงสุด 2 รายการ โดยรายการที่ 2 ต้องเป็น ตรวจสอบกล้อง cctv เท่านั้น')}
   if(!editId&&photos.length>maxPhotos())return alert('เลือกการตรวจ '+nSel()+' รายการ บันทึกภาพได้ไม่เกิน '+maxPhotos()+' ภาพ แต่ตอนนี้มี '+photos.length+' ภาพ\nแตะที่ภาพย่อเพื่อลบภาพที่เกิน หรือเลือกการตรวจเพิ่ม');
   busy('กำลังบันทึกรายงาน...');
   try{await doSave()}finally{unbusy()}
@@ -859,7 +873,7 @@ let GAL=[],galOpen=false,lbIdx=0,lbPh=0;
 const galPer=()=>innerWidth>700?5:2;
 const pinFresh=t=>{const x=tms(t);return x&&Date.now()-x<1800000&&Date.now()-x>-60000};
 setInterval(()=>{document.querySelectorAll('.pinblink').forEach(p=>{if(!pinFresh(p.dataset.t))p.classList.remove('pinblink')})},5000);
-const galFresh=d=>{const t=tms(d.time);return t&&Date.now()-t<900000&&Date.now()-t>-60000};
+const galFresh=d=>{const t=tms(d.time);return t&&Date.now()-t<1800000&&Date.now()-t>-60000};
 setInterval(()=>{document.querySelectorAll('.gblink').forEach(b=>{if(!galFresh({time:b.dataset.t}))b.classList.remove('gblink')})},5000);
 function renderGal(){
   const u=$('gUnit').value;
@@ -869,7 +883,7 @@ function renderGal(){
     const ph=PH(d);
     const la=(+d.lat).toFixed(6),ln=(+d.lng).toFixed(6);
     return `<div class="gcard${!galOpen&&i>=lim?' hid':''}"><div class="gimgs">${ph.slice(0,2).map((p,j)=>`<img src="${esc(p)}" alt="ภาพการตรวจ" loading="lazy" onclick="openLb(${i},${j})" onerror="this.style.display='none'">`).join('')}</div>
-    <div class="gt"><b${i<5&&galFresh(d)?' class="gblink" data-t="'+esc(d.time)+'"':''}>${esc(d.unit)}</b><br>${esc(d.time)}<br>${esc(lbl(d))} ${esc(d.tdetail)}<br>ผู้รายงาน: ${esc(d.name)}<br>สถานที่: ${esc(d.place)}${d.geo?'<br>'+esc(d.geo):''}<br>พิกัด: <a href="https://www.google.com/maps?q=${la},${ln}" target="_blank" rel="noopener">${la}, ${ln}</a></div></div>`}).join('');
+    <div class="gt"><b${i<10&&galFresh(d)?' class="gblink" data-t="'+esc(d.time)+'"':''}>${esc(d.unit)}</b><br>${esc(d.time)}<br>${esc(lbl(d))} ${esc(d.tdetail)}<br>ผู้รายงาน: ${esc(d.name)}<br>สถานที่: ${esc(d.place)}${d.geo?'<br>'+esc(d.geo):''}<br>พิกัด: <a href="https://www.google.com/maps?q=${la},${ln}" target="_blank" rel="noopener">${la}, ${ln}</a></div></div>`}).join('');
   $('gNone').style.display=GAL.length?'none':'block';
   const m=$('gMore');m.style.display=GAL.length>lim?'inline-block':'none';
   m.textContent=galOpen?'ซ่อนรายการเก่า (เลื่อนกลับขึ้น)':'ดูรายการเพิ่มเติม ('+(GAL.length-lim)+' รายการ)';
