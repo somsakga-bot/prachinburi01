@@ -465,9 +465,13 @@ const pw=()=>sessionStorage.pw||(sessionStorage.pw=prompt('กรอกรหั
 
 // ----- แสดงผล -----
 const mine=()=>DATA.filter(d=>d.unit===cur);
+const thaiToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); // YYYY-MM-DD เวลาไทย
+let _day=thaiToday();
+setInterval(()=>{const t=thaiToday();if(t!==_day){_day=t;try{render()}catch(_){}}},30000); // ข้ามเที่ยงคืน ให้ตัวเลขรายวันเริ่มนับใหม่
 function render(){
-  const m=mine(),today=new Date().toISOString().slice(0,10);
-  $('k1').textContent=m.length;$('k2').textContent=m.filter(d=>(d.time||'').startsWith(today)).length;$('k3').textContent=new Set(m.map(d=>d.name)).size;
+  const m=mine(),today=thaiToday(),td=m.filter(d=>(d.time||'').slice(0,10)===today);
+  // รายงานวันนี้ และ ผู้รายงาน นับเฉพาะข้อมูลของวันที่ปัจจุบัน (ตามเวลาประเทศไทย)
+  $('k1').textContent=m.length;$('k2').textContent=td.length;$('k3').textContent=new Set(td.map(d=>d.name)).size;
   $('stU').textContent=cur;$('edU').textContent=cur;
   lay.clearLayers();
   const mm=m.filter(d=>{const t=tms(d.time);return !t||Date.now()-t<=3*864e5}); // แผนที่แสดงเฉพาะหมุดที่ปักไม่เกิน 3 วัน (ข้อมูลในชีทยังอยู่)
