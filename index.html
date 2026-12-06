@@ -266,7 +266,7 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
   <section class="s-stat">
     <h2>สถิติการรายงานของผู้รายงานแต่ละราย - <span id="stU"></span></h2>
     <canvas id="chU"></canvas>
-    <h3>จำนวนครั้งการตรวจอื่นๆ (ทั้งหมด)</h3>
+    <h3>จำนวนครั้งการตรวจอื่นๆ (เฉพาะวันนี้)</h3>
     <div style="overflow:auto"><table id="tU2"></table></div>
   </section>
   <section class="s-gal">
@@ -488,7 +488,7 @@ function render(){
   // กราฟสถิติผู้รายงาน: เฉพาะผู้รายงานของวันที่ปัจจุบัน (เวลาไทย)
   const tdm=m.filter(d=>(d.time||'').slice(0,10)===thaiToday());
   {const [y,mo,da]=thaiToday().split('-');$('stU').textContent=cur+' - เฉพาะวันนี้ '+(+da)+' '+TH_MON[+mo-1]+' '+(+y+543)+(tdm.length?'':' (ยังไม่มีรายงานวันนี้)')}
-  chart('chU',tdm,'name');$('tU2').innerHTML=subTable(m);
+  chart('chU',tdm,'name');$('tU2').innerHTML=subTable(tdm);
   const units=Object.keys(UNITS);
   const SD=sumRows();renderSumTitle(SD);
   chart('chS',SD,'unit',units);
