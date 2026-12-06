@@ -222,6 +222,15 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
 @keyframes lgb2{0%{background:#ff8c00;color:#fff}50%{background:transparent;color:inherit}}
 @keyframes lgb3{0%{background:#ffd400;color:#222}50%{background:transparent;color:inherit}}
 .clg .lgb.rk1{animation:lgb1 1s steps(1) infinite}.clg .lgb.rk2{animation:lgb2 1s steps(1) infinite}.clg .lgb.rk3{animation:lgb3 1s steps(1) infinite}
+/* ชื่อผู้รายงานกระพริบเขียว 10 นาที / แถบสีหัวข้อกระพริบ 10 นาที */
+@keyframes rptb{0%{background:#1b9c3a;color:#fff}50%{background:transparent;color:inherit}}
+.rptn.rptb{animation:rptb 1s steps(1) infinite;border-radius:4px;padding:0 4px;font-weight:700}
+@keyframes swb{0%{opacity:1;box-shadow:0 0 0 2px #fff,0 0 8px 3px currentColor}50%{opacity:.15;box-shadow:none}}
+.clg i.swb{animation:swb 1s steps(1) infinite}
+/* รูป ผบก. ชิดโลโก้ด้านซ้าย */
+.hero .hl{gap:4px}
+.hero .hl .pf{align-items:flex-start}
+.hero .hl .pf figcaption{text-align:left}
 </style>
 </head>
 <body>
@@ -488,6 +497,18 @@ function subTable(rows){
     const x=rows.filter(r=>r.name===n&&r.other),m={};x.forEach(r=>m[r.other]=(m[r.other]||0)+1);
     return `<tr><td>${esc(n)}</td><td>${Object.entries(m).map(([k,v])=>esc(k)+' <b>'+v+'</b>').join(' · ')}</td><td><b>${x.length}</b></td></tr>`}).join('');
 }
+// กระพริบ 10 นาที: ชื่อผู้รายงานบนการ์ดภาพ (สีเขียว) และแถบสีหน้าหัวข้อในคำอธิบายกราฟ เมื่อมีรายงานใหม่
+const TEN_MS=10*60*1000;
+const fresh10=ms=>ms&&Date.now()-ms<TEN_MS&&Date.now()-ms>-60000;
+function lastByTopic(){
+  const m={};
+  DATA.forEach(d=>{const t=tms(d.time);if(!t)return;d.types.forEach(n=>{if(!(m[n]>t))m[n]=t});if(d.other&&!(m['การตรวจอื่นๆ']>t))m['การตรวจอื่นๆ']=t});
+  return m;
+}
+setInterval(()=>{
+  document.querySelectorAll('.rptb').forEach(e=>{if(!fresh10(+e.dataset.t))e.classList.remove('rptb')});
+  document.querySelectorAll('.clg .swb').forEach(e=>{if(!fresh10(+e.dataset.t))e.classList.remove('swb')});
+},5000);
 // หัวข้อการตรวจที่มีมากที่สุด 3 ลำดับ (รวมทุก สภ. ทุกช่วงเวลา) กระพริบ แดง-ส้ม-เหลือง ตามลำดับ นาน 30 นาที
 const TOP_MS=30*60*1000;
 const PAGE_T0=Date.now(); // เวลาเปิดหน้าเว็บ
@@ -509,11 +530,11 @@ function chart(id,rows,key,labels){
   // คำอธิบายสีแบบจัดเป็นคอลัมน์เรียงลงมา (กดที่รายการเพื่อซ่อน/แสดงข้อมูลชุดนั้น)
   let lg=$(id+'_lg');
   if(!lg){lg=document.createElement('div');lg.id=id+'_lg';lg.className='clg';$(id).insertAdjacentElement('beforebegin',lg)}
-  const tops=topTopics();
+  const tops=topTopics(),lastT=lastByTopic();
   lg.innerHTML=ds.map((d,k)=>{
     const r=tops.findIndex(x=>x.name===d.label),rk=r+1,last=r>=0?tops[r].last:0;
     const cls=rk?'rk rk'+rk+(topFresh(last)?' lgb':''):'';
-    return `<div data-k="${k}" class="${cls}" data-t="${last}" title="${rk?'ตรวจมากเป็นอันดับ '+rk+' (รวมทุก สภ.) - ':''}กดเพื่อซ่อน/แสดง"><i style="background:${d.backgroundColor}"></i><span>${esc(d.label)}</span>${rk?'<b class="rkb">'+rk+'</b>':''}</div>`}).join('');
+    return `<div data-k="${k}" class="${cls}" data-t="${last}" title="${rk?'ตรวจมากเป็นอันดับ '+rk+' (รวมทุก สภ.) - ':''}กดเพื่อซ่อน/แสดง"><i class="${fresh10(lastT[d.label])?'swb':''}" data-t="${lastT[d.label]||0}" style="background:${d.backgroundColor}"></i><span>${esc(d.label)}</span>${rk?'<b class="rkb">'+rk+'</b>':''}</div>`}).join('');
   lg.onclick=e=>{const el=e.target.closest('[data-k]');if(!el)return;const k=+el.dataset.k;ch.setDatasetVisibility(k,!ch.isDatasetVisible(k));el.classList.toggle('off',!ch.isDatasetVisible(k));ch.update()};
 }
 async function del(id){
@@ -906,7 +927,7 @@ function renderGal(){
     const ph=PH(d);
     const la=(+d.lat).toFixed(6),ln=(+d.lng).toFixed(6);
     return `<div class="gcard${!galOpen&&i>=lim?' hid':''}"><div class="gimgs">${ph.slice(0,2).map((p,j)=>`<img src="${esc(p)}" alt="ภาพการตรวจ" loading="lazy" onclick="openLb(${i},${j})" onerror="this.style.display='none'">`).join('')}</div>
-    <div class="gt"><b${i<10&&galFresh(d)?' class="gblink" data-t="'+esc(d.time)+'"':''}>${esc(d.unit)}</b><br>${esc(d.time)}<br>${esc(lbl(d))} ${esc(d.tdetail)}<br>ผู้รายงาน: ${esc(d.name)}<br>สถานที่: ${esc(d.place)}${d.geo?'<br>'+esc(d.geo):''}<br>พิกัด: <a href="https://www.google.com/maps?q=${la},${ln}" target="_blank" rel="noopener">${la}, ${ln}</a></div></div>`}).join('');
+    <div class="gt"><b${i<10&&galFresh(d)?' class="gblink" data-t="'+esc(d.time)+'"':''}>${esc(d.unit)}</b><br>${esc(d.time)}<br>${esc(lbl(d))} ${esc(d.tdetail)}<br>ผู้รายงาน: <span class="rptn${fresh10(tms(d.time))?' rptb':''}" data-t="${tms(d.time)}">${esc(d.name)}</span><br>สถานที่: ${esc(d.place)}${d.geo?'<br>'+esc(d.geo):''}<br>พิกัด: <a href="https://www.google.com/maps?q=${la},${ln}" target="_blank" rel="noopener">${la}, ${ln}</a></div></div>`}).join('');
   $('gNone').style.display=GAL.length?'none':'block';
   const m=$('gMore');m.style.display=GAL.length>lim?'inline-block':'none';
   m.textContent=galOpen?'ซ่อนรายการเก่า (เลื่อนกลับขึ้น)':'ดูรายการเพิ่มเติม ('+(GAL.length-lim)+' รายการ'+(GAL.length>=GAL_MAX?' - แสดงสูงสุด '+GAL_MAX+' รายการล่าสุด':'')+')';
