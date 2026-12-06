@@ -498,6 +498,16 @@ function subTable(rows){
     return `<tr><td>${esc(n)}</td><td>${Object.entries(m).map(([k,v])=>esc(k)+' <b>'+v+'</b>').join(' · ')}</td><td><b>${x.length}</b></td></tr>`}).join('');
 }
 // กระพริบ 10 นาที: ชื่อผู้รายงานบนการ์ดภาพ (สีเขียว) และแถบสีหน้าหัวข้อในคำอธิบายกราฟ เมื่อมีรายงานใหม่
+let nameBlinkOn=false;
+setInterval(()=>{
+  nameBlinkOn=!nameBlinkOn;
+  Object.values(charts).forEach(c=>{
+    if(!c||!c._lastN)return;
+    const f=Object.values(c._lastN).some(fresh10);
+    if(f||c._wasF){try{c.update('none')}catch(_){}}
+    c._wasF=f;
+  });
+},600);
 const TEN_MS=10*60*1000;
 const fresh10=ms=>ms&&Date.now()-ms<TEN_MS&&Date.now()-ms>-60000;
 function lastByTopic(){
@@ -525,8 +535,15 @@ function chart(id,rows,key,labels){
   if(charts[id])charts[id].destroy();
   const ds=TYPES.map((t,i)=>({label:t[0],backgroundColor:CHC[i],data:labels.map(l=>rows.filter(r=>r[key]===l&&r.types.includes(t[0])).length)}))
     .concat([{label:'การตรวจอื่นๆ',backgroundColor:GCOL.oth,data:labels.map(l=>rows.filter(r=>r[key]===l&&r.other).length)}]);
+  // ชื่อผู้รายงานใต้แท่งกราฟ: กระพริบสีเขียวนาน 10 นาทีหลังกดรายงาน
+  const lastN={};
+  if(key==='name')labels.forEach(l=>{let t=0;DATA.forEach(d=>{if(d.name===l){const x=tms(d.time);if(x>t)t=x}});lastN[l]=t});
+  const nm=ctx=>lastN[labels[ctx.index]];
+  const xAx={stacked:true};
+  if(key==='name')xAx.ticks={color:ctx=>fresh10(nm(ctx))?(nameBlinkOn?'#0f9d3a':'#c5d3ca'):'#666',font:ctx=>({weight:fresh10(nm(ctx))?'bold':'normal',size:fresh10(nm(ctx))?13:12})};
   const ch=charts[id]=new Chart($(id),{type:'bar',data:{labels,datasets:ds},
-    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:xAx,y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
+  ch._lastN=lastN;
   // คำอธิบายสีแบบจัดเป็นคอลัมน์เรียงลงมา (กดที่รายการเพื่อซ่อน/แสดงข้อมูลชุดนั้น)
   let lg=$(id+'_lg');
   if(!lg){lg=document.createElement('div');lg.id=id+'_lg';lg.className='clg';$(id).insertAdjacentElement('beforebegin',lg)}
