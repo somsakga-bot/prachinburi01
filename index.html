@@ -334,7 +334,7 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
     <label>ยศ ชื่อ นามสกุล<input id="fName" required></label>
     <label>เบอร์โทร<input id="fTel" type="tel" list="telList" autocomplete="off" required><datalist id="telList"></datalist></label>
     <label>ชื่อผู้บันทึกข้อมูล (บังคับ)<input id="fRec" required></label>
-    <div class="lbl">การตรวจ 22 รายการ <small id="tCnt" style="font-weight:400;color:#555">(เลือกได้ 2 รายการ โดยรายการที่ 2 ต้องเป็น ตรวจสอบกล้อง cctv เท่านั้น)</small><div id="fTypeBox" class="tbox"></div><input id="fType" type="text" tabindex="-1" aria-hidden="true" style="display:none"></div>
+    <div class="lbl">การตรวจ 22 รายการ <small id="tCnt" style="font-weight:400;color:#555">(เลือกได้เพียง 1 รายการ)</small><div id="fTypeBox" class="tbox"></div><input id="fType" type="text" tabindex="-1" aria-hidden="true" style="display:none"></div>
     <label id="lSub">การตรวจอื่นๆ<select id="fSub"></select></label>
     <label id="lDet">ระบุ<input id="fDet" required></label>
     <label>สถานที่<input id="fPlace" required></label>
@@ -442,7 +442,7 @@ const opt=(a,v=a)=>`<option value="${esc(v)}">${esc(a)}</option>`;
 $('fUnit').innerHTML=Object.keys(UNITS).map(u=>opt(u)).join('');
 $('fPos').innerHTML=opt('- เลือก -','')+POS.map(p=>opt(p)).join('');
 $('fTypeBox').innerHTML=TYPES.map(t=>`<label class="gc-${t[5]}"><input type="checkbox" value="${esc(t[0])}"><span>${esc(t[0])}</span></label>`).join('');
-$('fTypeBox').addEventListener('change',()=>{$('fType').value=[...$('fTypeBox').querySelectorAll('input:checked')].map(c=>c.value).join('|');applyType()});
+$('fTypeBox').addEventListener('change',e=>{const t=e.target;if(t&&t.checked)$('fTypeBox').querySelectorAll('input').forEach(c=>{if(c!==t)c.checked=false});$('fType').value=[...$('fTypeBox').querySelectorAll('input:checked')].map(c=>c.value).join('|');applyType()});
 $('fSub').innerHTML=opt('- ไม่มี -','')+OTHERS.map(o=>opt(o[2],o[0])).join('');
 $('chips').innerHTML=Object.keys(UNITS).map(u=>`<button class="chip" data-u="${u}" onclick="setUnit('${u}')">${u}</button>`).join('');
 map=L.map('map').setView([14.05,101.55],10);
@@ -523,15 +523,19 @@ setInterval(()=>{
 },5000);
 // หัวข้อการตรวจที่มีมากที่สุด 3 ลำดับ (รวมทุก สภ. ทุกช่วงเวลา) กระพริบ แดง-ส้ม-เหลือง ตามลำดับ นาน 30 นาที
 const TOP_MS=30*60*1000;
-const PAGE_T0=Date.now(); // เวลาเปิดหน้าเว็บ
-// กระพริบนาน 30 นาที นับจากตอนเปิดหน้าเว็บ หรือนับจากรายงานล่าสุดของหัวข้อนั้น (แล้วแต่อย่างใดจะนานกว่า)
-const topFresh=ms=>(Date.now()-PAGE_T0<TOP_MS)||(ms&&Date.now()-ms<TOP_MS&&Date.now()-ms>-60000);
+// กระพริบ 3 อันดับ: กระพริบต่อเมื่อมีการเปลี่ยนแปลง (มีรายงานใหม่ในระบบ) ภายใน 30 นาที ถ้าไม่มีการเปลี่ยนแปลงใดเกิน 30 นาทีให้หยุดกระพริบ
+const topFresh=()=>{let t=0;DATA.forEach(d=>{const x=tms(d.time);if(x>t)t=x});return t&&Date.now()-t<TOP_MS&&Date.now()-t>-60000};
 function topTopics(){
   const cols=[...TYPES.map(t=>[t[0],d=>d.types.includes(t[0])]),['การตรวจอื่นๆ',d=>!!d.other]];
   return cols.map(([name,f])=>{let n=0,last=0;DATA.forEach(d=>{if(f(d)){n++;const t=tms(d.time);if(t>last)last=t}});return{name,n,last}})
     .filter(x=>x.n>0).sort((a,b)=>b.n-a.n||b.last-a.last).slice(0,3);
 }
-setInterval(()=>{document.querySelectorAll('.clg .lgb').forEach(e=>{if(!topFresh(+e.dataset.t))e.classList.remove('lgb')})},5000);
+setInterval(()=>{document.querySelectorAll('.clg .lgb').forEach(e=>{if(!topFresh())e.classList.remove('lgb')})},5000);
+// ชื่อย่อบนแกนกราฟ: ยศ + ชื่อ (ไม่มีนามสกุล)
+function shortRankName(n){
+  const k=nmKey(n),m=k.match(RANK_RE),rank0=m?m[0].replace(/\s+/g,''):'',rank=rank0.includes('.')&&!rank0.endsWith('.')?rank0+'.':rank0,rest=k.slice(m?m[0].length:0).trim();
+  return rank+(rest.split(/\s+/)[0]||'');
+}
 function chart(id,rows,key,labels){
   labels=labels||[...new Set(rows.map(r=>r[key]))];
   if(charts[id])charts[id].destroy();
@@ -542,7 +546,7 @@ function chart(id,rows,key,labels){
   if(key==='name')labels.forEach(l=>{let t=0;DATA.forEach(d=>{if(d.name===l){const x=tms(d.time);if(x>t)t=x}});lastN[l]=t});
   const nm=ctx=>lastN[labels[ctx.index]];
   const xAx={stacked:true};
-  if(key==='name')xAx.ticks={color:ctx=>fresh10(nm(ctx))?(nameBlinkOn?'#0f9d3a':'#c5d3ca'):'#666',font:ctx=>({weight:fresh10(nm(ctx))?'bold':'normal',size:fresh10(nm(ctx))?13:12})};
+  if(key==='name')xAx.ticks={autoSkip:false,minRotation:90,maxRotation:90,callback:function(v){return shortRankName(this.getLabelForValue(v))},color:ctx=>fresh10(nm(ctx))?(nameBlinkOn?'#0f9d3a':'#c5d3ca'):'#666',font:ctx=>({weight:fresh10(nm(ctx))?'bold':'normal',size:fresh10(nm(ctx))?13:12})};
   const ch=charts[id]=new Chart($(id),{type:'bar',data:{labels,datasets:ds},
     options:{responsive:true,plugins:{legend:{display:false}},scales:{x:xAx,y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
   ch._lastN=lastN;
@@ -552,7 +556,7 @@ function chart(id,rows,key,labels){
   const tops=topTopics(),lastT=lastByTopic();
   lg.innerHTML=ds.map((d,k)=>{
     const r=tops.findIndex(x=>x.name===d.label),rk=r+1,last=r>=0?tops[r].last:0;
-    const cls=rk?'rk rk'+rk+(topFresh(last)?' lgb':''):'';
+    const cls=rk?'rk rk'+rk+(topFresh()?' lgb':''):'';
     return `<div data-k="${k}" class="${cls}" data-t="${last}" title="${rk?'ตรวจมากเป็นอันดับ '+rk+' (รวมทุก สภ.) - ':''}กดเพื่อซ่อน/แสดง"><i class="${fresh10(lastT[d.label])?'swb':''}" data-t="${lastT[d.label]||0}" style="background:${d.backgroundColor}"></i><span>${esc(d.label)}</span>${rk?'<b class="rkb">'+rk+'</b>':''}</div>`}).join('');
   lg.onclick=e=>{const el=e.target.closest('[data-k]');if(!el)return;const k=+el.dataset.k;ch.setDatasetVisibility(k,!ch.isDatasetVisible(k));el.classList.toggle('off',!ch.isDatasetVisible(k));ch.update()};
 }
@@ -591,18 +595,10 @@ function applyType(sub){
   if($('fType').value)$('fSub').value='';
   $('fSub').disabled=!!$('fType').value;
   const sel=$('fType').value?$('fType').value.split('|'):[];
-  // เลือกได้ไม่เกิน 2 รายการ และรายการที่ 2 ต้องเป็น ตรวจสอบกล้อง cctv เท่านั้น
-  $('fTypeBox').querySelectorAll('input').forEach(c=>{
-    c.checked=sel.includes(c.value);
-    let off=!!$('fSub').value;
-    if(!off&&!c.checked){
-      if(sel.length>=2)off=true;
-      else if(sel.length===1&&sel[0]!==CCTV&&c.value!==CCTV)off=true;
-    }
-    c.disabled=off;
-  });
+  // เลือกได้เพียง 1 รายการ
+  $('fTypeBox').querySelectorAll('input').forEach(c=>{c.checked=sel.includes(c.value);c.disabled=!!$('fSub').value});
   if(typeof renderTh==='function'&&typeof photos!=='undefined')$('camBtn').textContent='บันทึกภาพ (เปิดกล้อง) '+photos.length+'/'+maxPhotos();
-  $('tCnt').textContent=sel.length?'(เลือกแล้ว '+sel.length+' จาก 2 รายการ'+(sel.length===1&&sel[0]!==CCTV?' - รายการที่ 2 เลือกได้เฉพาะ ตรวจสอบกล้อง cctv':'')+')':'(เลือกได้ 2 รายการ โดยรายการที่ 2 ต้องเป็น ตรวจสอบกล้อง cctv เท่านั้น)';
+  $('tCnt').textContent=sel.length?'(เลือกแล้ว 1 รายการ)':'(เลือกได้เพียง 1 รายการ)';
   const ts=sel.map(n=>TYPES.find(t=>t[0]===n)).filter(Boolean),o=OTHERS.find(x=>x[0]===$('fSub').value);
   $('lDet').firstChild.textContent=o?o[1]:(ts.length===1?ts[0][1]:(ts.length>1?(ts.some(t=>t[3])?'รายละเอียด (ระบุ)':'รายละเอียด (ถ้ามี)'):'ระบุ'));
   $('fDet').required=!!(o||ts.some(t=>t[3]));
@@ -805,7 +801,7 @@ async function save(e){
   if(!$('fRec').value.trim())return alert('กรุณาใส่ชื่อผู้บันทึกข้อมูล');
   if(!$('fType').value&&!$('fSub').value)return alert('กรุณาเลือกการตรวจ 22 รายการ หรือการตรวจอื่นๆ อย่างน้อย 1 รายการ');
   if(!editId&&!photos.length)return alert('กรุณากดบันทึกภาพอย่างน้อย 1 ภาพ');
-  {const sel=$('fType').value?$('fType').value.split('|').filter(Boolean):[];if(sel.length>2||(sel.length===2&&!sel.includes(CCTV)))return alert('เลือกการตรวจได้สูงสุด 2 รายการ โดยรายการที่ 2 ต้องเป็น ตรวจสอบกล้อง cctv เท่านั้น')}
+  {const sel=$('fType').value?$('fType').value.split('|').filter(Boolean):[];if(sel.length>1)return alert('เลือกการตรวจ 22 รายการได้เพียง 1 รายการ')}
   if(!editId&&photos.length>maxPhotos())return alert('เลือกการตรวจ '+nSel()+' รายการ บันทึกภาพได้ไม่เกิน '+maxPhotos()+' ภาพ แต่ตอนนี้มี '+photos.length+' ภาพ\nแตะที่ภาพย่อเพื่อลบภาพที่เกิน หรือเลือกการตรวจเพิ่ม');
   busy('กำลังบันทึกรายงาน...');
   try{await doSave()}finally{unbusy()}
