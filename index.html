@@ -485,7 +485,10 @@ function render(){
      .bindPopup(`<div class="pop"><b>${esc(lbl(d))}</b> ${esc(d.tdetail)}<br>${esc(d.name)} (${esc(d.pos)})<br>${esc(d.place)}<br>${d.geo?'สถานที่ถ่ายภาพ: '+esc(d.geo)+'<br>':''}${esc(d.time)}<br>ผลตรวจ: ${esc(d.result)||'-'}<br>จับกุม: ${esc(d.arrest)||'-'}<br>${ph}</div>`)});
   latestFocus=latest?{id:latest.id,la:+latest.lat,ln:+latest.lng}:null;
   if(latestFocus&&view==='vHome'&&focusId!==latestFocus.id)doFocus();
-  chart('chU',m,'name');$('tU2').innerHTML=subTable(m);
+  // กราฟสถิติผู้รายงาน: เฉพาะผู้รายงานของวันที่ปัจจุบัน (เวลาไทย)
+  const tdm=m.filter(d=>(d.time||'').slice(0,10)===thaiToday());
+  {const [y,mo,da]=thaiToday().split('-');$('stU').textContent=cur+' - เฉพาะวันนี้ '+(+da)+' '+TH_MON[+mo-1]+' '+(+y+543)+(tdm.length?'':' (ยังไม่มีรายงานวันนี้)')}
+  chart('chU',tdm,'name');$('tU2').innerHTML=subTable(m);
   const units=Object.keys(UNITS);
   const SD=sumRows();renderSumTitle(SD);
   chart('chS',SD,'unit',units);
