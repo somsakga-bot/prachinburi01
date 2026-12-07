@@ -256,7 +256,7 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
   <section class="s-top">
     <h2>เลือกหน่วยรายงาน</h2>
     <div class="chips u4" id="chips"></div>
-    <div class="kpi"><div><b id="k1">0</b>รายงานทั้งหมดของหน่วย</div><div><b id="k2">0</b>รายงานวันนี้</div><div><b id="k3">0</b>ผู้รายงาน</div></div>
+    <div class="kpi"><div><b id="k1">0</b>รายงานทั้งหมดของหน่วย</div><div><b id="k2">0</b>รายงานวันนี้<small id="k2s" style="display:block;font-size:.72em;opacity:.85"></small></div><div><b id="k3">0</b>ผู้รายงาน</div></div>
   </section>
   <section class="s-map">
     <h2>แผนที่สถานการณ์ การออกตรวจ</h2>
@@ -471,7 +471,7 @@ setInterval(()=>{const t=thaiToday();if(t!==_day){_day=t;try{render()}catch(_){}
 function render(){
   const m=mine(),today=thaiToday(),td=m.filter(d=>(d.time||'').slice(0,10)===today);
   // รายงานวันนี้ และ ผู้รายงาน นับเฉพาะข้อมูลของวันที่ปัจจุบัน (ตามเวลาประเทศไทย)
-  $('k1').textContent=m.length;$('k2').textContent=td.length;$('k3').textContent=new Set(td.map(d=>d.name)).size;
+  $('k1').textContent=m.length;$('k2').textContent=td.length;$('k2s').textContent='('+sumChk(td)+' รายการตรวจ)';$('k3').textContent=new Set(td.map(d=>d.name)).size;
   $('stU').textContent=cur;$('edU').textContent=cur;
   lay.clearLayers();
   const mm=m.filter(d=>{const t=tms(d.time);return !t||Date.now()-t<=3*864e5}); // แผนที่แสดงเฉพาะหมุดที่ปักไม่เกิน 3 วัน (ข้อมูลในชีทยังอยู่)
@@ -487,7 +487,7 @@ function render(){
   if(latestFocus&&view==='vHome'&&focusId!==latestFocus.id)doFocus();
   // กราฟสถิติผู้รายงาน: เฉพาะผู้รายงานของวันที่ปัจจุบัน (เวลาไทย)
   const tdm=m.filter(d=>(d.time||'').slice(0,10)===thaiToday());
-  {const [y,mo,da]=thaiToday().split('-');$('stU').textContent=cur+' - เฉพาะวันนี้ '+(+da)+' '+TH_MON[+mo-1]+' '+(+y+543)+(tdm.length?'':' (ยังไม่มีรายงานวันนี้)')}
+  {const [y,mo,da]=thaiToday().split('-');$('stU').textContent=cur+' - เฉพาะวันนี้ '+(+da)+' '+TH_MON[+mo-1]+' '+(+y+543)+(tdm.length?' · '+tdm.length+' รายงาน = '+sumChk(tdm)+' รายการตรวจ (รายงานเดียวเลือกได้ 2 หัวข้อ จึงนับ 2 ในกราฟ)':' (ยังไม่มีรายงานวันนี้)')}
   chart('chU',tdm,'name');$('tU2').innerHTML=subTable(tdm);
   const units=Object.keys(UNITS);
   const SD=sumRows();renderSumTitle(SD);
