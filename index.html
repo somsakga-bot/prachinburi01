@@ -333,7 +333,7 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
     <label>ผู้รายงาน (ตำแหน่ง)<select id="fPos" required></select></label>
     <input id="fPosX" placeholder="ระบุเขต เช่น สายตรวจเขต 1" style="display:none">
     <label>ยศ ชื่อ นามสกุล<input id="fName" list="nameList" autocomplete="off" required><datalist id="nameList"></datalist></label>
-    <div id="pChips" class="pchips"></div>
+    <div id="pplChips" class="pchips"></div>
     <label>เบอร์โทร<input id="fTel" type="tel" list="telList" autocomplete="off" required><datalist id="telList"></datalist></label>
     <label>ชื่อผู้บันทึกข้อมูล (บังคับ)<input id="fRec" required></label>
     <div class="lbl">การตรวจ 22 รายการ <small id="tCnt" style="font-weight:400;color:#555">(เลือกได้เพียง 1 รายการ)</small><div id="fTypeBox" class="tbox"></div><input id="fType" type="text" tabindex="-1" aria-hidden="true" style="display:none"></div>
@@ -609,8 +609,8 @@ function pickPerson(n,t){
 function fillPeople(){
   const ps=people();
   $('nameList').innerHTML=ps.map(p=>`<option value="${esc(p.n)}">${esc(p.t)}</option>`).join('');
-  $('pChips').innerHTML=ps.length?'<span>ผู้รายงานที่เคยบันทึก (กดเลือก):</span>'+ps.slice(0,8).map((p,i)=>`<button type="button" data-i="${i}">${esc(p.n)}${p.t?' · '+esc(p.t):''}</button>`).join(''):'';
-  $('pChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=ps[+b.dataset.i];pickPerson(p.n,p.t)});
+  $('pplChips').innerHTML=ps.length?'<span>ผู้รายงานที่เคยบันทึก (กดเลือก):</span>'+ps.slice(0,8).map((p,i)=>`<button type="button" data-i="${i}">${esc(p.n)}${p.t?' · '+esc(p.t):''}</button>`).join(''):'';
+  $('pplChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=ps[+b.dataset.i];pickPerson(p.n,p.t)});
 }
 function fillTelList(){
   const k=nmKey($('fName').value),u=$('fUnit').value,m=new Map();
