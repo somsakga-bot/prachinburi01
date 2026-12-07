@@ -232,6 +232,7 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
 .hero .hl .pf{position:relative;align-items:center;width:auto}
 .hero .hl .pf figcaption{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;text-align:center;white-space:nowrap}
 .sv-note{margin:8px 0 0;color:#d00000;font-weight:700;text-align:center;font-size:.92rem}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px;align-items:center}.pchips span{font-size:.85em;color:#555;width:100%}.pchips button{border:1px solid #1a3fd6;background:#eef2ff;color:#1a3fd6;border-radius:16px;padding:5px 10px;font-size:.88em;cursor:pointer}.pchips button:active{background:#1a3fd6;color:#fff}
 </style>
 </head>
 <body>
@@ -331,7 +332,8 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
     <label>หน่วยรายงาน<select id="fUnit" required></select></label>
     <label>ผู้รายงาน (ตำแหน่ง)<select id="fPos" required></select></label>
     <input id="fPosX" placeholder="ระบุเขต เช่น สายตรวจเขต 1" style="display:none">
-    <label>ยศ ชื่อ นามสกุล<input id="fName" required></label>
+    <label>ยศ ชื่อ นามสกุล<input id="fName" list="nameList" autocomplete="off" required><datalist id="nameList"></datalist></label>
+    <div id="pChips" class="pchips"></div>
     <label>เบอร์โทร<input id="fTel" type="tel" list="telList" autocomplete="off" required><datalist id="telList"></datalist></label>
     <label>ชื่อผู้บันทึกข้อมูล (บังคับ)<input id="fRec" required></label>
     <div class="lbl">การตรวจ 22 รายการ <small id="tCnt" style="font-weight:400;color:#555">(เลือกได้เพียง 1 รายการ)</small><div id="fTypeBox" class="tbox"></div><input id="fType" type="text" tabindex="-1" aria-hidden="true" style="display:none"></div>
@@ -357,7 +359,7 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 // ===== ตั้งค่า: วาง URL ของ Apps Script Web App ตรงนี้ =====
-const API = 'https://script.google.com/macros/s/AKfycbxuKxhw8DKFfdGbREcdbrKYIyQwNf8DqSBCtSGV5vg4D-TylLYkT_xgc31jzTO1Tsw/exec';
+const API = 'https://script.google.com/macros/s/AKfycbyeOSFnqkK_67jijXXwjfIi3V7RrXjE9e9A0mho7YUxbluCpy7aQ0-eCSYP3r-S6xtE/exec';
 // [lat, lng, zoom] - สภ.ที่ผู้ใช้ระบุพิกัดมาแล้ว 4 แห่ง ส่วนที่เหลือเป็นค่าประมาณ ปรับได้
 const UNITS = {
  'สภ.เมืองปราจีนบุรี':[14.0509,101.3728,13],'สภ.กบินทร์บุรี':[13.9980,101.7160,13],
@@ -585,6 +587,31 @@ $('fPos').onchange=()=>{$('fPosX').style.display=$('fPos').value.includes('...')
 $('fUnit').addEventListener('change',()=>{if($('fName').value.trim())affOK()});
 $('fName').addEventListener('change',affOK);
 // จำเบอร์โทรที่เคยบันทึก: แนะนำเบอร์ของชื่อผู้รายงานคนนั้นก่อน ถ้าไม่มีให้แสดงเบอร์ของหน่วยที่เลือก
+// จำ ชื่อ-นามสกุล และเบอร์โทร ของผู้รายงาน (เก็บในเครื่องนี้ + ดึงจากรายงานเดิมของหน่วย) แล้วกดเลือกได้
+function people(){
+  let loc=[];try{loc=JSON.parse(localStorage.people||'[]')}catch(_){}
+  const u=$('fUnit').value,seen=[],out=[];
+  const add=(n,t,un)=>{n=(n||'').trim();if(!n||!validName(n))return;if(seen.some(x=>sameName(x,n)))return;seen.push(n);out.push({n,t:fixTel(t||''),un})};
+  loc.filter(p=>!p.un||p.un===u).forEach(p=>add(p.n,p.t,p.un));
+  DATA.slice().reverse().filter(d=>d.unit===u).forEach(d=>add(d.name,d.tel,u));
+  return out.slice(0,30);
+}
+function rememberPerson(r){
+  let a=[];try{a=JSON.parse(localStorage.people||'[]')}catch(_){}
+  a=[{n:r.name.trim(),t:(r.tel||'').trim(),un:r.unit},...a.filter(p=>!(p.un===r.unit&&sameName(p.n,r.name)))].slice(0,40);
+  try{localStorage.people=JSON.stringify(a)}catch(_){}
+}
+function pickPerson(n,t){
+  $('fName').value=n;if(t)$('fTel').value=t;$('fRec').value=n;fillTelList();fillPeople();
+  try{$('fName').dispatchEvent(new Event('change'))}catch(_){}
+  if(typeof saveDraft==='function')saveDraft();
+}
+function fillPeople(){
+  const ps=people();
+  $('nameList').innerHTML=ps.map(p=>`<option value="${esc(p.n)}">${esc(p.t)}</option>`).join('');
+  $('pChips').innerHTML=ps.length?'<span>ผู้รายงานที่เคยบันทึก (กดเลือก):</span>'+ps.slice(0,8).map((p,i)=>`<button type="button" data-i="${i}">${esc(p.n)}${p.t?' · '+esc(p.t):''}</button>`).join(''):'';
+  $('pChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=ps[+b.dataset.i];pickPerson(p.n,p.t)});
+}
 function fillTelList(){
   const k=nmKey($('fName').value),u=$('fUnit').value,m=new Map();
   const byName=k?DATA.filter(d=>sameName(d.name,$('fName').value)):[];
@@ -592,6 +619,8 @@ function fillTelList(){
   $('telList').innerHTML=[...m].reverse().slice(0,30).map(([t,n])=>`<option value="${esc(t)}">${esc(n)}</option>`).join('');
 }
 $('fName').addEventListener('input',fillTelList);
+$('fName').addEventListener('change',()=>{const p=people().find(x=>x.n===$('fName').value.trim());if(p&&p.t&&!$('fTel').value)$('fTel').value=p.t});
+$('fUnit').addEventListener('change',()=>{fillPeople()});
 $('fUnit').addEventListener('change',fillTelList);
 // ชื่อผู้บันทึกข้อมูล: นำชื่อจากช่อง ยศ ชื่อ นามสกุล มาใส่ให้อัตโนมัติ (แก้ไขเองได้)
 $('fName').addEventListener('input',()=>{$('fRec').value=$('fName').value});
@@ -641,7 +670,7 @@ function openForm(id){
     $('fPos').value=POS.includes(d.pos)?d.pos:(base||'');$('fPosX').style.display=base&&!POS.includes(d.pos)?'block':'none';if(base&&!POS.includes(d.pos))$('fPosX').value=d.pos;
     $('fName').value=d.name;$('fTel').value=d.tel;$('fRec').value=d.rec;$('fType').value=d.types.join('|');applyType(d.other);$('fDet').value=d.tdetail;$('fPlace').value=d.place;$('fRes').value=d.result;$('fArr').value=d.arrest;gpos=[+d.lat,+d.lng];$('fCoord').value=d.lat+', '+d.lng;$('fGeo').value=d.geo||''}
   else $('fRec').value=localStorage.rec||'';
-  fillTelList();fillPhrases();$('modal').classList.add('on');
+  fillTelList();fillPeople();fillPhrases();$('modal').classList.add('on');
 }
 const FL=['fCoord','fGeo','fSub','fUnit','fPos','fPosX','fName','fTel','fRec','fType','fDet','fPlace','fRes','fArr'];
 function saveDraft(){
@@ -856,7 +885,7 @@ async function doSave(){
   try{
     const r=await post({act:editId?'upd':'add',id:editId,rec,pw:pw()});
     if(!r.ok){sessionStorage.removeItem('pw');unbusy();alert(r.msg)}
-    else{localStorage.rec=rec.rec;rememberPhrases(rec);busy('กำลังอัปเดตข้อมูล...');closeForm();cur=rec.unit;await load();setUnit(cur);
+    else{localStorage.rec=rec.rec;rememberPhrases(rec);rememberPerson(rec);busy('กำลังอัปเดตข้อมูล...');closeForm();cur=rec.unit;await load();setUnit(cur);
       if(!editId&&rec.photos.length>4){const sv=DATA.filter(d=>d.unit===rec.unit&&sameName(d.name,rec.name)&&d.rec===rec.rec).pop();if(sv&&PH(sv).length<rec.photos.length){unbusy();alert('คำเตือน: ระบบบันทึกภาพได้เพียง '+PH(sv).length+' จาก '+rec.photos.length+' ภาพ\nต้องปรับ Apps Script และหัวตารางในชีทให้รองรับภาพที่ 5-10 ก่อน');}}
       $('busyTxt').textContent='บันทึกเสร็จสมบูรณ์';$('busySub').style.display='none';$('busy').classList.add('ok');await new Promise(r=>setTimeout(r,1000))}
   }catch(x){unbusy();alert('บันทึกไม่สำเร็จ ตรวจสอบสัญญาณอินเทอร์เน็ต')}
