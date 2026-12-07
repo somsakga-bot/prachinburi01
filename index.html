@@ -116,6 +116,7 @@ footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weig
 #tS{width:100%;table-layout:fixed;font-size:.7rem}
 #tS th,#tS td{padding:4px 2px;text-align:center;min-width:0;overflow-wrap:anywhere;line-height:1.2}
 #tS th{font-size:.66rem;vertical-align:bottom}
+#tS th.c-unit{padding:6px 2px;height:128px}#tS th.c-unit .vtx{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:.8rem;line-height:1.1;color:#9b111e;font-weight:700}
 #tS td.c-lbl,#tS th.c-lbl{width:128px;min-width:0;text-align:left;padding-left:5px}
 @media(max-width:760px){#tS{width:auto;min-width:640px}}
 /* ตารางสรุปรายบุคคล: ผู้รายงานอยู่บนคอลัมน์ หัวข้อการตรวจเรียงลงมา แถวรวมล่างสุด */
@@ -496,7 +497,7 @@ function render(){
   chart('chS',SD,'unit',units);
   renderPer();fitTables();renderGal();
   const cols=[...TYPES.map(t=>[t[0],t[5],d=>d.types.includes(t[0])]),['การตรวจอื่นๆ','oth',d=>!!d.other]];
-  $('tS').innerHTML='<tr><th class="c-lbl">การตรวจ</th>'+units.map(u=>`<th class="c-unit">${u.replace('สภ.','สภ.<br>')}</th>`).join('')+'<th class="c-red">รวมทุก<br>สภ.</th></tr>'
+  $('tS').innerHTML='<tr><th class="c-lbl">การตรวจ</th>'+units.map(u=>`<th class="c-unit"><span class="vtx">${u}</span></th>`).join('')+'<th class="c-red">รวมทุก<br>สภ.</th></tr>'
    +cols.map(c=>`<tr><td class="c-lbl gc-${c[1]}">${c[0]}</td>`+units.map(u=>`<td${gcl(c[1])}>${SD.filter(d=>d.unit===u&&c[2](d)).length}</td>`).join('')+`<td class="c-red"><b>${SD.filter(c[2]).length}</b></td></tr>`).join('')
    +'<tr class="tot"><td class="c-lbl">รวม</td>'+units.map(u=>`<td>${sumChk(SD.filter(d=>d.unit===u))}</td>`).join('')+`<td>${sumChk(SD)}</td></tr>`;
   $('tE').innerHTML='<tr><th>วันเวลา</th><th>การตรวจ</th><th>ผู้รายงาน</th><th>สถานที่</th><th class="noprint"></th></tr>'+m.slice().reverse().map(d=>`<tr><td>${esc(d.time)}</td><td>${esc(lbl(d))} ${esc(d.tdetail)}</td><td>${esc(d.name)}<br>${esc(d.pos)}</td><td>${esc(d.place)}</td><td class="noprint"><button class="b-blue" onclick="openForm('${d.id}')">แก้ไข</button> <button onclick="del('${d.id}')">ลบ</button></td></tr>`).join('');
@@ -556,8 +557,9 @@ function chart(id,rows,key,labels){
   const nm=ctx=>lastN[labels[ctx.index]];
   const xAx={stacked:true};
   if(key==='name')xAx.ticks={autoSkip:false,minRotation:90,maxRotation:90,callback:function(v){return shortRankName(this.getLabelForValue(v))},color:ctx=>fresh10(nm(ctx))?(nameBlinkOn?'#0f9d3a':'#c5d3ca'):'#666',font:ctx=>({weight:fresh10(nm(ctx))?'bold':'normal',size:fresh10(nm(ctx))?13:12})};
+  if(key==='unit')xAx.ticks={autoSkip:false,minRotation:90,maxRotation:90,color:'#9b111e',font:{weight:'bold',size:12}};
   const ch=charts[id]=new Chart($(id),{type:'bar',data:{labels,datasets:ds},
-    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:xAx,y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
+    options:{responsive:true,aspectRatio:key==='unit'?1.5:2,plugins:{legend:{display:false}},scales:{x:xAx,y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
   ch._lastN=lastN;
   // คำอธิบายสีแบบจัดเป็นคอลัมน์เรียงลงมา (กดที่รายการเพื่อซ่อน/แสดงข้อมูลชุดนั้น)
   let lg=$(id+'_lg');
@@ -588,17 +590,23 @@ $('fUnit').addEventListener('change',()=>{if($('fName').value.trim())affOK()});
 $('fName').addEventListener('change',affOK);
 // จำเบอร์โทรที่เคยบันทึก: แนะนำเบอร์ของชื่อผู้รายงานคนนั้นก่อน ถ้าไม่มีให้แสดงเบอร์ของหน่วยที่เลือก
 // จำ ชื่อ-นามสกุล และเบอร์โทร ของผู้รายงาน (เก็บในเครื่องนี้ + ดึงจากรายงานเดิมของหน่วย) แล้วกดเลือกได้
+const SINGLE_POS=POS.slice(0,7); // ผกก.สภ. ถึง สว.สส. มีตำแหน่งละ 1 คน
+function posNow(){return $('fPos').value.includes('...')&&$('fPosX').value.trim()?$('fPosX').value.trim():$('fPos').value}
+const posOK=(sel,stored)=>{stored=(stored||'').trim();if(!sel)return true;if(sel.includes('...')){const b=sel.split('...')[0].trim();return stored===sel||stored.startsWith(b)}return stored===sel};
 function people(){
   let loc=[];try{loc=JSON.parse(localStorage.people||'[]')}catch(_){}
-  const u=$('fUnit').value,seen=[],out=[];
-  const add=(n,t,un)=>{n=(n||'').trim();if(!n||!validName(n))return;if(seen.some(x=>sameName(x,n)))return;seen.push(n);out.push({n,t:fixTel(t||''),un})};
-  loc.filter(p=>!p.un||p.un===u).forEach(p=>add(p.n,p.t,p.un));
-  DATA.slice().reverse().filter(d=>d.unit===u).forEach(d=>add(d.name,d.tel,u));
-  return out.slice(0,30);
+  const u=$('fUnit').value,ps=$('fPos').value,pn=posNow(),cand=[];
+  loc.filter(p=>p.un===u&&p.pos&&(ps.includes('...')&&pn!==ps?p.pos===pn||false:posOK(ps,p.pos))).forEach(p=>cand.push({n:p.n,t:p.t,ts:p.ts||0}));
+  DATA.filter(d=>d.unit===u&&(ps.includes('...')&&pn!==ps?(d.pos||'').trim()===pn:posOK(ps,d.pos))).forEach(d=>cand.push({n:d.name,t:d.tel,ts:tms(d.time)||0}));
+  cand.sort((a,b)=>b.ts-a.ts);
+  const seen=[],out=[];
+  cand.forEach(c=>{const n=(c.n||'').trim();if(!n||!validName(n)||seen.some(x=>sameName(x,n)))return;seen.push(n);out.push({n,t:fixTel(c.t||'')})});
+  if(!ps)return []; // ต้องเลือกตำแหน่งก่อน จึงแสดงชื่อเก่า
+  return SINGLE_POS.includes(ps)?out.slice(0,1):out.slice(0,30);
 }
 function rememberPerson(r){
   let a=[];try{a=JSON.parse(localStorage.people||'[]')}catch(_){}
-  a=[{n:r.name.trim(),t:(r.tel||'').trim(),un:r.unit},...a.filter(p=>!(p.un===r.unit&&sameName(p.n,r.name)))].slice(0,40);
+  a=[{n:r.name.trim(),t:(r.tel||'').trim(),un:r.unit,pos:(r.pos||'').trim(),ts:Date.now()},...a.filter(p=>!(p.un===r.unit&&p.pos===(r.pos||'').trim()&&sameName(p.n,r.name)))].slice(0,60);
   try{localStorage.people=JSON.stringify(a)}catch(_){}
 }
 function pickPerson(n,t){
@@ -609,7 +617,7 @@ function pickPerson(n,t){
 function fillPeople(){
   const ps=people();
   $('nameList').innerHTML=ps.map(p=>`<option value="${esc(p.n)}">${esc(p.t)}</option>`).join('');
-  $('pplChips').innerHTML=ps.length?'<span>ผู้รายงานที่เคยบันทึก (กดเลือก):</span>'+ps.slice(0,8).map((p,i)=>`<button type="button" data-i="${i}">${esc(p.n)}${p.t?' · '+esc(p.t):''}</button>`).join(''):'';
+  $('pplChips').innerHTML=ps.length?'<span>ผู้รายงานที่เคยบันทึกในตำแหน่งนี้ (กดเลือก):</span>'+ps.slice(0,8).map((p,i)=>`<button type="button" data-i="${i}">${esc(p.n)}${p.t?' · '+esc(p.t):''}</button>`).join(''):'';
   $('pplChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=ps[+b.dataset.i];pickPerson(p.n,p.t)});
 }
 function fillTelList(){
@@ -621,6 +629,13 @@ function fillTelList(){
 $('fName').addEventListener('input',fillTelList);
 $('fName').addEventListener('change',()=>{const p=people().find(x=>x.n===$('fName').value.trim());if(p&&p.t&&!$('fTel').value)$('fTel').value=p.t});
 $('fUnit').addEventListener('change',()=>{fillPeople()});
+// เลือกตำแหน่งแล้วแสดงชื่อเก่าของตำแหน่งนั้น; ตำแหน่งที่มีคนเดียว (ผกก.สภ.-สว.สส.) ใส่ชื่อ-เบอร์ให้อัตโนมัติถ้ายังว่าง
+function onPosChange(){
+  fillPeople();
+  const ps=$('fPos').value,l=people();
+  if(SINGLE_POS.includes(ps)&&l.length&&!$('fName').value.trim()){pickPerson(l[0].n,l[0].t)}
+}
+$('fPos').addEventListener('change',onPosChange);$('fPosX').addEventListener('input',fillPeople);
 $('fUnit').addEventListener('change',fillTelList);
 // ชื่อผู้บันทึกข้อมูล: นำชื่อจากช่อง ยศ ชื่อ นามสกุล มาใส่ให้อัตโนมัติ (แก้ไขเองได้)
 $('fName').addEventListener('input',()=>{$('fRec').value=$('fName').value});
@@ -683,7 +698,7 @@ function restoreDraft(){
   if(!d)return;
   openForm();FL.forEach(i=>{if(d.v[i]!=null)$(i).value=d.v[i]});
   $('fPosX').style.display=$('fPos').value.includes('...')?'block':'none';
-  applyType(d.v.fSub);
+  applyType(d.v.fSub);fillPeople();
   photos=d.photos||[];gpos=d.gpos||null;
   renderTh();
   $('gps').textContent=gpos?`พิกัดดาวเทียม ${(+gpos[0]).toFixed(6)}, ${(+gpos[1]).toFixed(6)}`:'พิกัดจะบันทึกอัตโนมัติเมื่อถ่ายภาพ';
