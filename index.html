@@ -272,7 +272,7 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
     <div style="overflow:auto"><table id="tU2"></table></div>
   </section>
   <section class="s-gal">
-    <h2>ภาพการปฏิบัติของ สภ.ต่างๆ (เรียงจากล่าสุด)</h2>
+    <h2>ภาพการปฏิบัติของแต่ละ สภ. (เรียงจากล่าสุด)</h2>
     <div class="noprint ctl2" style="margin-bottom:10px"><select id="gUnit" aria-label="เลือกหน่วย" style="width:auto"></select></div>
     <div id="gal" class="gal"></div>
     <p id="gNone" class="hint" style="display:none">ยังไม่มีภาพที่รายงาน</p>
@@ -490,7 +490,7 @@ function render(){
   if(latestFocus&&view==='vHome'&&focusId!==latestFocus.id)doFocus();
   // กราฟสถิติผู้รายงาน: เฉพาะผู้รายงานของวันที่ปัจจุบัน (เวลาไทย)
   const tdm=m.filter(d=>(d.time||'').slice(0,10)===thaiToday());
-  {const [y,mo,da]=thaiToday().split('-');$('stU').textContent=cur+' - เฉพาะวันนี้ '+(+da)+' '+TH_MON[+mo-1]+' '+(+y+543)+(tdm.length?' · '+tdm.length+' รายงาน = '+sumChk(tdm)+' รายการตรวจ (หัวข้อละ 1 รายการ)':' (ยังไม่มีรายงานวันนี้)')}
+  {const [y,mo,da]=thaiToday().split('-');$('stU').textContent=cur+' - เฉพาะวันนี้ '+(+da)+' '+TH_MON[+mo-1]+' '+(+y+543)+(tdm.length?' · '+tdm.length+' รายงาน = '+sumChk(tdm)+' รายการตรวจ (รายงานเดียวเลือกได้ 2 หัวข้อ จึงนับ 2 ในกราฟ)':' (ยังไม่มีรายงานวันนี้)')}
   chart('chU',tdm,'name');$('tU2').innerHTML=subTable(tdm);
   const units=Object.keys(UNITS);
   const SD=sumRows();renderSumTitle(SD);
@@ -561,7 +561,8 @@ function chart(id,rows,key,labels){
   if(key==='name')xAx.ticks={autoSkip:false,minRotation:90,maxRotation:90,callback:function(v){return shortRankName(this.getLabelForValue(v))},color:ctx=>freshN(nm(ctx))?(nameBlinkOn?'#0f9d3a':'#c5d3ca'):'#666',font:ctx=>({weight:freshN(nm(ctx))?'bold':'normal',size:freshN(nm(ctx))?13:12})};
   if(key==='unit')xAx.ticks={autoSkip:false,minRotation:90,maxRotation:90,color:'#9b111e',font:{weight:'bold',size:12}};
   const ch=charts[id]=new Chart($(id),{type:'bar',data:{labels,datasets:ds},
-    options:{responsive:true,aspectRatio:key==='unit'?1.5:2,plugins:{legend:{display:false}},scales:{x:xAx,y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
+    plugins:key==='name'?[{id:'totRow',afterDraw(c){const x=c.scales.x,cx=c.ctx;cx.save();cx.textAlign='left';cx.textBaseline='middle';cx.fillStyle='#e00000';const vt=(t,px,py)=>{cx.save();cx.translate(px,py);cx.rotate(Math.PI/2);cx.fillText(t,0,0);cx.restore()};cx.font='bold 14px Sarabun,sans-serif';labels.forEach((l,i)=>{vt(String(sumChk(rows.filter(r=>r.name===l))),x.getPixelForTick(i),c.height-34)});cx.font='bold 11px Sarabun,sans-serif';vt('รวม',9,c.height-34);cx.restore()}}]:[],
+    options:{responsive:true,aspectRatio:key==='unit'?1.5:2,layout:{padding:{bottom:key==='name'?38:0}},plugins:{legend:{display:false}},scales:{x:xAx,y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
   ch._lastN=lastN;
   // คำอธิบายสีแบบจัดเป็นคอลัมน์เรียงลงมา (กดที่รายการเพื่อซ่อน/แสดงข้อมูลชุดนั้น)
   let lg=$(id+'_lg');
