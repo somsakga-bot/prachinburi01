@@ -555,7 +555,7 @@ function chart(id,rows,key,labels){
     .concat([{label:'การตรวจอื่นๆ',backgroundColor:GCOL.oth,data:labels.map(l=>rows.filter(r=>r[key]===l&&r.other).length)}]);
   // ชื่อผู้รายงานใต้แท่งกราฟ: กระพริบสีเขียวนาน 10 นาทีหลังกดรายงาน
   const lastN={};
-  if(key==='name')labels.forEach(l=>{let t=0;DATA.forEach(d=>{if(d.name===l){const x=tms(d.time);if(x>t)t=x}});lastN[l]=t});
+  if(key==='name')labels.forEach(l=>{let t=0;rows.forEach(d=>{if(d.name===l){const x=tms(d.time);if(x>t)t=x}});lastN[l]=t});
   const nm=ctx=>lastN[labels[ctx.index]];
   const xAx={stacked:true};
   if(key==='name')xAx.ticks={autoSkip:false,minRotation:90,maxRotation:90,callback:function(v){return shortRankName(this.getLabelForValue(v))},color:ctx=>freshN(nm(ctx))?(nameBlinkOn?'#0f9d3a':'#c5d3ca'):'#666',font:ctx=>({weight:freshN(nm(ctx))?'bold':'normal',size:freshN(nm(ctx))?13:12})};
