@@ -558,11 +558,17 @@ function chart(id,rows,key,labels){
   if(key==='name')labels.forEach(l=>{let t=0;rows.forEach(d=>{if(d.name===l){const x=tms(d.time);if(x>t)t=x}});lastN[l]=t});
   const nm=ctx=>lastN[labels[ctx.index]];
   const xAx={stacked:true};
-  if(key==='name')xAx.ticks={autoSkip:false,minRotation:90,maxRotation:90,callback:function(v){return shortRankName(this.getLabelForValue(v))},color:ctx=>freshN(nm(ctx))?(nameBlinkOn?'#0f9d3a':'#c5d3ca'):'#666',font:ctx=>({weight:freshN(nm(ctx))?'bold':'normal',size:freshN(nm(ctx))?13:12})};
+  let padB=0;
+  if(key==='name'){const mc=document.createElement('canvas').getContext('2d');mc.font='bold 13px Sarabun,sans-serif';padB=Math.ceil(Math.max(30,...labels.map(l=>mc.measureText(shortRankName(l)).width),...labels.map(l=>mc.measureText('รวม '+sumChk(rows.filter(r=>r.name===l))).width)))+14;xAx.ticks={autoSkip:false,callback:()=>'',padding:0,maxRotation:0,minRotation:0}}
   if(key==='unit')xAx.ticks={autoSkip:false,minRotation:90,maxRotation:90,color:'#9b111e',font:{weight:'bold',size:12}};
   const ch=charts[id]=new Chart($(id),{type:'bar',data:{labels,datasets:ds},
-    plugins:key==='name'?[{id:'totRow',afterDraw(c){const x=c.scales.x,cx=c.ctx;cx.save();cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#e00000';const vt=(t,px,py)=>{cx.save();cx.translate(px,py);cx.rotate(-Math.PI/2);cx.fillText(t,0,0);cx.restore()};cx.font='bold 14px Sarabun,sans-serif';labels.forEach((l,i)=>{vt(String(sumChk(rows.filter(r=>r.name===l))),x.getPixelForTick(i),c.height-19)});cx.font='bold 11px Sarabun,sans-serif';vt('รวม',9,c.height-19);cx.restore()}}]:[],
-    options:{responsive:true,aspectRatio:key==='unit'?1.5:2,layout:{padding:{bottom:key==='name'?38:0}},plugins:{legend:{display:false}},scales:{x:xAx,y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
+    plugins:key==='name'?[{id:'nameTot',afterDraw(c){const x=c.scales.x,cx=c.ctx,y0=x.bottom+8;cx.save();cx.textBaseline='middle';cx.textAlign='right';
+      const vt=(t,px)=>{cx.save();cx.translate(px,y0);cx.rotate(-Math.PI/2);cx.fillText(t,0,0);cx.restore()};
+      labels.forEach((l,i)=>{const px=x.getPixelForTick(i),f=freshN(lastN[l]);
+        cx.fillStyle=f?(nameBlinkOn?'#0f9d3a':'#c5d3ca'):'#666';cx.font=(f?'bold 13px':'12px')+' Sarabun,sans-serif';vt(shortRankName(l),px-9);
+        cx.fillStyle='#e00000';cx.font='bold 13px Sarabun,sans-serif';vt('รวม '+sumChk(rows.filter(r=>r.name===l)),px+9)});
+      cx.restore()}}]:[],
+    options:{responsive:true,aspectRatio:key==='unit'?1.5:2,layout:{padding:{bottom:padB}},plugins:{legend:{display:false}},scales:{x:xAx,y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
   ch._lastN=lastN;
   // คำอธิบายสีแบบจัดเป็นคอลัมน์เรียงลงมา (กดที่รายการเพื่อซ่อน/แสดงข้อมูลชุดนั้น)
   let lg=$(id+'_lg');
