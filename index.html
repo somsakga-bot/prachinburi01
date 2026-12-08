@@ -272,7 +272,7 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
     <div style="overflow:auto"><table id="tU2"></table></div>
   </section>
   <section class="s-gal">
-    <h2>ภาพการปฏิบัติของ สภ.ต่างๆ (เรียงจากล่าสุด)</h2>
+    <h2>ภาพการปฏิบัติของแต่ละ สภ. (เรียงจากล่าสุด)</h2>
     <div class="noprint ctl2" style="margin-bottom:10px"><select id="gUnit" aria-label="เลือกหน่วย" style="width:auto"></select></div>
     <div id="gal" class="gal"></div>
     <p id="gNone" class="hint" style="display:none">ยังไม่มีภาพที่รายงาน</p>
@@ -490,7 +490,7 @@ function render(){
   if(latestFocus&&view==='vHome'&&focusId!==latestFocus.id)doFocus();
   // กราฟสถิติผู้รายงาน: เฉพาะผู้รายงานของวันที่ปัจจุบัน (เวลาไทย)
   const tdm=m.filter(d=>(d.time||'').slice(0,10)===thaiToday());
-  {const [y,mo,da]=thaiToday().split('-');$('stU').textContent=cur+' - เฉพาะวันนี้ '+(+da)+' '+TH_MON[+mo-1]+' '+(+y+543)+(tdm.length?' · '+tdm.length+' รายงาน = '+sumChk(tdm)+' รายการตรวจ (หัวข้อละ1รายการ)':' (ยังไม่มีรายงานวันนี้)')}
+  {const [y,mo,da]=thaiToday().split('-');$('stU').textContent=cur+' - เฉพาะวันนี้ '+(+da)+' '+TH_MON[+mo-1]+' '+(+y+543)+(tdm.length?' · '+tdm.length+' รายงาน = '+sumChk(tdm)+' รายการตรวจ (รายงานเดียวเลือกได้ 2 หัวข้อ จึงนับ 2 ในกราฟ)':' (ยังไม่มีรายงานวันนี้)')}
   chart('chU',tdm,'name');$('tU2').innerHTML=subTable(tdm);
   const units=Object.keys(UNITS);
   const SD=sumRows();renderSumTitle(SD);
@@ -515,20 +515,22 @@ setInterval(()=>{
   nameBlinkOn=!nameBlinkOn;
   Object.values(charts).forEach(c=>{
     if(!c||!c._lastN)return;
-    const f=Object.values(c._lastN).some(fresh10);
+    const f=Object.values(c._lastN).some(freshN);
     if(f||c._wasF){try{c.update('none')}catch(_){}}
     c._wasF=f;
   });
 },600);
 const TEN_MS=10*60*1000;
 const fresh10=ms=>ms&&Date.now()-ms<TEN_MS&&Date.now()-ms>-60000;
+// ชื่อผู้รายงาน: กระพริบเฉพาะรายงานของวันปัจจุบัน (เวลาไทย) และไม่เกิน 10 นาที
+const freshN=ms=>fresh10(ms)&&new Date(ms+252e5).toISOString().slice(0,10)===thaiToday();
 function lastByTopic(){
   const m={};
   DATA.forEach(d=>{const t=tms(d.time);if(!t)return;d.types.forEach(n=>{if(!(m[n]>t))m[n]=t});if(d.other&&!(m['การตรวจอื่นๆ']>t))m['การตรวจอื่นๆ']=t});
   return m;
 }
 setInterval(()=>{
-  document.querySelectorAll('.rptb').forEach(e=>{if(!fresh10(+e.dataset.t))e.classList.remove('rptb')});
+  document.querySelectorAll('.rptb').forEach(e=>{if(!freshN(+e.dataset.t))e.classList.remove('rptb')});
   document.querySelectorAll('.clg .swb').forEach(e=>{if(!fresh10(+e.dataset.t))e.classList.remove('swb')});
 },5000);
 // หัวข้อการตรวจที่มีมากที่สุด 3 ลำดับ (รวมทุก สภ. ทุกช่วงเวลา) กระพริบ แดง-ส้ม-เหลือง ตามลำดับ นาน 30 นาที
@@ -556,7 +558,7 @@ function chart(id,rows,key,labels){
   if(key==='name')labels.forEach(l=>{let t=0;DATA.forEach(d=>{if(d.name===l){const x=tms(d.time);if(x>t)t=x}});lastN[l]=t});
   const nm=ctx=>lastN[labels[ctx.index]];
   const xAx={stacked:true};
-  if(key==='name')xAx.ticks={autoSkip:false,minRotation:90,maxRotation:90,callback:function(v){return shortRankName(this.getLabelForValue(v))},color:ctx=>fresh10(nm(ctx))?(nameBlinkOn?'#0f9d3a':'#c5d3ca'):'#666',font:ctx=>({weight:fresh10(nm(ctx))?'bold':'normal',size:fresh10(nm(ctx))?13:12})};
+  if(key==='name')xAx.ticks={autoSkip:false,minRotation:90,maxRotation:90,callback:function(v){return shortRankName(this.getLabelForValue(v))},color:ctx=>freshN(nm(ctx))?(nameBlinkOn?'#0f9d3a':'#c5d3ca'):'#666',font:ctx=>({weight:freshN(nm(ctx))?'bold':'normal',size:freshN(nm(ctx))?13:12})};
   if(key==='unit')xAx.ticks={autoSkip:false,minRotation:90,maxRotation:90,color:'#9b111e',font:{weight:'bold',size:12}};
   const ch=charts[id]=new Chart($(id),{type:'bar',data:{labels,datasets:ds},
     options:{responsive:true,aspectRatio:key==='unit'?1.5:2,plugins:{legend:{display:false}},scales:{x:xAx,y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
@@ -993,7 +995,7 @@ function renderGal(){
     const ph=PH(d);
     const la=(+d.lat).toFixed(6),ln=(+d.lng).toFixed(6);
     return `<div class="gcard${!galOpen&&i>=lim?' hid':''}"><div class="gimgs">${ph.slice(0,2).map((p,j)=>`<img src="${esc(p)}" alt="ภาพการตรวจ" loading="lazy" onclick="openLb(${i},${j})" onerror="this.style.display='none'">`).join('')}</div>
-    <div class="gt"><b${i<10&&galFresh(d)?' class="gblink" data-t="'+esc(d.time)+'"':''}>${esc(d.unit)}</b><br>${esc(d.time)}<br>${esc(lbl(d))} ${esc(d.tdetail)}<br>ผู้รายงาน: <span class="rptn${fresh10(tms(d.time))?' rptb':''}" data-t="${tms(d.time)}">${esc(d.name)}</span><br>สถานที่: ${esc(d.place)}${d.geo?'<br>'+esc(d.geo):''}<br>พิกัด: <a href="https://www.google.com/maps?q=${la},${ln}" target="_blank" rel="noopener">${la}, ${ln}</a></div></div>`}).join('');
+    <div class="gt"><b${i<10&&galFresh(d)?' class="gblink" data-t="'+esc(d.time)+'"':''}>${esc(d.unit)}</b><br>${esc(d.time)}<br>${esc(lbl(d))} ${esc(d.tdetail)}<br>ผู้รายงาน: <span class="rptn${freshN(tms(d.time))?' rptb':''}" data-t="${tms(d.time)}">${esc(d.name)}</span><br>สถานที่: ${esc(d.place)}${d.geo?'<br>'+esc(d.geo):''}<br>พิกัด: <a href="https://www.google.com/maps?q=${la},${ln}" target="_blank" rel="noopener">${la}, ${ln}</a></div></div>`}).join('');
   $('gNone').style.display=GAL.length?'none':'block';
   const m=$('gMore');m.style.display=GAL.length>lim?'inline-block':'none';
   m.textContent=galOpen?'ซ่อนรายการเก่า (เลื่อนกลับขึ้น)':'ดูรายการเพิ่มเติม ('+(GAL.length-lim)+' รายการ'+(GAL.length>=GAL_MAX?' - แสดงสูงสุด '+GAL_MAX+' รายการล่าสุด':'')+')';
