@@ -490,7 +490,7 @@ function render(){
   if(latestFocus&&view==='vHome'&&focusId!==latestFocus.id)doFocus();
   // กราฟสถิติผู้รายงาน: เฉพาะผู้รายงานของวันที่ปัจจุบัน (เวลาไทย)
   const tdm=m.filter(d=>(d.time||'').slice(0,10)===thaiToday());
-  {const [y,mo,da]=thaiToday().split('-');$('stU').textContent=cur+' - เฉพาะวันนี้ '+(+da)+' '+TH_MON[+mo-1]+' '+(+y+543)+(tdm.length?' · '+tdm.length+' รายงาน = '+sumChk(tdm)+' รายการตรวจ (รายงานเดียวเลือกได้ 2 หัวข้อ จึงนับ 2 ในกราฟ)':' (ยังไม่มีรายงานวันนี้)')}
+  {const [y,mo,da]=thaiToday().split('-');$('stU').textContent=cur+' - เฉพาะวันนี้ '+(+da)+' '+TH_MON[+mo-1]+' '+(+y+543)+(tdm.length?' · '+tdm.length+' รายงาน = '+sumChk(tdm)+' รายการตรวจ (หัวข้อละ1รายการ)':' (ยังไม่มีรายงานวันนี้)')}
   chart('chU',tdm,'name');$('tU2').innerHTML=subTable(tdm);
   const units=Object.keys(UNITS);
   const SD=sumRows();renderSumTitle(SD);
