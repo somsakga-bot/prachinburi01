@@ -236,6 +236,11 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px;align-items:center}.pchips span{font-size:.85em;color:#555;width:100%}.pchips button{border:1px solid #1a3fd6;background:#eef2ff;color:#1a3fd6;border-radius:16px;padding:5px 10px;font-size:.88em;cursor:pointer}.pchips button:active{background:#1a3fd6;color:#fff}
 .arw{width:1em;height:1em;vertical-align:-.15em;margin-right:4px}
 #backBtn,.bk{display:inline-flex;align-items:center;justify-content:center}
+.psep{width:2px;align-self:stretch;background:#c5cfdd;margin:0 4px}
+.chip.qp{background:#e3f3e8;color:#1b7f3b;font-weight:700;border:1px solid #1b7f3b;cursor:pointer}
+.chip.qp.on{background:#1b7f3b;color:#fff}
+#tQ th,#tQ td{text-align:center}#tQ td:first-child,#tQ th:first-child{text-align:left;color:#9b111e;font-weight:700}#tQ td:last-child{text-align:left}
+#tQ tr.tot td{background:#fff3cd;font-weight:700;color:#e00000}
 </style>
 </head>
 <body>
@@ -289,12 +294,35 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
         <button type="button" class="chip" data-p="day">รายวัน</button>
         <button type="button" class="chip" data-p="week">รายสัปดาห์</button>
         <button type="button" class="chip" data-p="month">รายเดือน</button>
+        <span class="psep"></span>
+        <button type="button" class="chip qp" data-pos="ผกก.สภ.">ผกก.สภ.</button>
+        <button type="button" class="chip qp" data-pos="รอง ผกก.ป">รอง ผกก.ป</button>
+        <button type="button" class="chip qp" data-pos="สวป.">สวป.</button>
+        <button type="button" class="chip qp" data-pos="สวป.(ชมส.)">สวป.(ชมส.)</button>
       </div>
       <div class="ctl2" id="sCtl" style="display:none"><button type="button" onclick="shiftSum(-1)">&lt; ก่อนหน้า</button><input type="date" id="sDate" aria-label="เลือกวันที่"><button type="button" onclick="shiftSum(1)">ถัดไป &gt;</button></div>
     </div>
     <h3 id="sTitle" style="text-align:center"></h3>
     <canvas id="chS"></canvas></section>
   <section id="tSbox"><table id="tS"></table></section>
+  <div class="noprint ctl2" style="margin-bottom:16px"><button type="button" class="bk" onclick="back()"><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ย้อนกลับ</button><button type="button" class="b-blue" onclick="openPv()">พิมพ์รายงาน</button></div>
+</div>
+<div id="vPos" class="view">
+  <section class="s-stat"><h2 id="qH" style="text-align:center"></h2>
+    <div class="noprint ctl">
+      <div class="chips" id="qPosChips" style="justify-content:center"></div>
+      <div class="chips" id="qChips" style="justify-content:center">
+        <button type="button" class="chip on" data-p="day">รายวัน</button>
+        <button type="button" class="chip" data-p="week">รายสัปดาห์</button>
+        <button type="button" class="chip" data-p="month">รายเดือน</button>
+      </div>
+      <div class="ctl2"><button type="button" onclick="shiftPos(-1)">&lt; ก่อนหน้า</button><input type="date" id="qDate" aria-label="เลือกวันที่"><button type="button" onclick="shiftPos(1)">ถัดไป &gt;</button></div>
+    </div>
+    <h3 id="qTitle" style="text-align:center"></h3>
+    <canvas id="chQ"></canvas>
+    <div style="overflow:auto;margin-top:12px"><table id="tQ"></table></div>
+    <div class="noprint ctl2" style="margin-top:12px"><button type="button" class="bk" onclick="back()"><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ย้อนกลับ</button><button type="button" class="b-blue" onclick="openPv()">พิมพ์รายงาน</button></div>
+  </section>
 </div>
 <div id="vPer" class="view">
   <section class="s-stat">
@@ -318,7 +346,8 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
   </section>
 </div>
 <div id="vEdit" class="view">
-  <section class="s-top"><h2>แก้ไขข้อมูล - <span id="edU"></span></h2><div style="overflow:auto"><table id="tE"></table></div></section>
+  <section class="s-top"><h2>แก้ไขข้อมูล - <span id="edU"></span></h2><div style="overflow:auto"><table id="tE"></table></div>
+    <div class="noprint ctl2" style="margin-top:12px"><button type="button" class="bk" onclick="back()"><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ย้อนกลับ</button></div></section>
 </div>
 </main>
 <footer>บังคับใช้กฎหมายเพื่อรักษาความสงบ สร้างความเชื่อมั่นป้องกันอาชญากรรม เพื่อสร้างสังคมที่ปลอดภัย<div style="font-size:.7rem;font-weight:400;opacity:.6">v19</div></footer>
@@ -461,7 +490,7 @@ function doFocus(){if(!latestFocus)return;focusId=latestFocus.id;map.setView([la
 const BACK_HTML='<svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ย้อนกลับ';
 function setBackLbl(){const b=$('backBtn');if(b)b.innerHTML=view==='vHome'?'หน้าแรก':BACK_HTML}
 function show(v){view=v;setBackLbl();document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));window.scrollTo(0,0);if(v==='vHome')setTimeout(()=>{map.invalidateSize();doFocus()},50);render()}
-function back(){if($('mapBox').classList.contains('full'))return fs();if(view!=='vHome')show('vHome')}
+function back(){if($('mapBox').classList.contains('full'))return fs();if(view==='vPos')return show('vSum');if(view!=='vHome')show('vHome')}
 function fs(){const b=$('mapBox');b.classList.toggle('full');$('fsBtn').textContent=b.classList.contains('full')?'ย่อกลับ':'ขยายเต็มจอ';setTimeout(()=>map.invalidateSize(),50)}
 function setUnit(u){cur=u;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.u===u));const c=UNITS[u];map.setView([c[0],c[1]],c[2]);focusId=null;render()}
 
@@ -504,6 +533,7 @@ function render(){
   $('tS').innerHTML='<tr><th class="c-lbl">การตรวจ</th>'+units.map(u=>`<th class="c-unit"><span class="vtx">${u}</span></th>`).join('')+'<th class="c-red">รวมทุก<br>สภ.</th></tr>'
    +cols.map(c=>`<tr><td class="c-lbl gc-${c[1]}">${c[0]}</td>`+units.map(u=>`<td${gcl(c[1])}>${SD.filter(d=>d.unit===u&&c[2](d)).length}</td>`).join('')+`<td class="c-red"><b>${SD.filter(c[2]).length}</b></td></tr>`).join('')
    +'<tr class="tot"><td class="c-lbl">รวม</td>'+units.map(u=>`<td>${sumChk(SD.filter(d=>d.unit===u))}</td>`).join('')+`<td>${sumChk(SD)}</td></tr>`;
+  renderPos();
   $('tE').innerHTML='<tr><th>วันเวลา</th><th>การตรวจ</th><th>ผู้รายงาน</th><th>สถานที่</th><th class="noprint"></th></tr>'+m.slice().reverse().map(d=>`<tr><td>${esc(d.time)}</td><td>${esc(lbl(d))} ${esc(d.tdetail)}</td><td>${esc(d.name)}<br>${esc(d.pos)}</td><td>${esc(d.place)}</td><td class="noprint"><button class="b-blue" onclick="openForm('${d.id}')">แก้ไข</button> <button onclick="del('${d.id}')">ลบ</button></td></tr>`).join('');
 }
 function subTable(rows){
@@ -975,7 +1005,7 @@ function sumRows(){const r=sumRange();return r?DATA.filter(d=>{const t=(d.time||
 function renderSumTitle(rows){
   const r=sumRange();
   $('sTitle').textContent=r?{day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[sPer]+' ('+thDate(r[0])+(r[0]!==r[1]?' ถึง '+thDate(r[1]):'')+') รวม '+sumChk(rows)+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้'):'ข้อมูลทั้งหมด รวม '+sumChk(rows)+' ครั้ง';
-  document.querySelectorAll('#sChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.p===sPer));
+  document.querySelectorAll('#sChips .chip[data-p]').forEach(c=>c.classList.toggle('on',c.dataset.p===sPer));
   $('sCtl').style.display=sPer==='all'?'none':'';
 }
 function shiftSum(n){
@@ -985,10 +1015,53 @@ function shiftSum(n){
 }
 $('sDate').value=ymd(new Date());
 $('sDate').onchange=render;
-document.querySelectorAll('#sChips .chip').forEach(b=>b.onclick=()=>{sPer=b.dataset.p;render()});
+document.querySelectorAll('#sChips .chip[data-p]').forEach(b=>b.onclick=()=>{sPer=b.dataset.p;render()});
 $('pUnit').onchange=renderPer;$('pDate').onchange=renderPer;
 document.querySelectorAll('#pChips .chip').forEach(b=>b.onclick=()=>{per=b.dataset.p;document.querySelectorAll('#pChips .chip').forEach(c=>c.classList.toggle('on',c===b));renderPer()});
 
+
+// ----- เปรียบเทียบผลการตรวจตามตำแหน่ง (ผกก.สภ., รอง ผกก.ป, สวป., สวป.(ชมส.)) ทั้ง 11 สภ. -----
+const QPOS=['ผกก.สภ.','รอง ผกก.ป','สวป.','สวป.(ชมส.)'];
+const QCOL={'ผกก.สภ.':'#9b111e','รอง ผกก.ป':'#0077b6','สวป.':'#1b7f3b','สวป.(ชมส.)':'#f57c00'};
+let qPos=QPOS[0],qPer='day';
+function openPos(p){qPos=p;show('vPos')}
+function posRange(){
+  const [y,m,d]=$('qDate').value.split('-').map(Number),dt=new Date(y,m-1,d);
+  if(qPer==='day')return[ymd(dt),ymd(dt)];
+  if(qPer==='week'){const w=(dt.getDay()+6)%7;return[ymd(new Date(y,m-1,d-w)),ymd(new Date(y,m-1,d-w+6))]}
+  return[ymd(new Date(y,m-1,1)),ymd(new Date(y,m,0))];
+}
+function shiftPos(n){
+  const [y,m,d]=$('qDate').value.split('-').map(Number);
+  $('qDate').value=ymd(qPer==='day'?new Date(y,m-1,d+n):qPer==='week'?new Date(y,m-1,d+7*n):new Date(y,m-1+n,1));
+  renderPos();
+}
+function renderPos(){
+  if(view!=='vPos'||!$('qDate').value)return;
+  const [a,b]=posRange(),units=Object.keys(UNITS);
+  const rows=DATA.filter(d=>(d.pos||'').trim()===qPos&&(d.time||'').slice(0,10)>=a&&(d.time||'').slice(0,10)<=b);
+  const cnt=units.map(u=>sumChk(rows.filter(d=>d.unit===u))),rep=units.map(u=>rows.filter(d=>d.unit===u).length),tot=cnt.reduce((x,y)=>x+y,0);
+  $('qH').textContent='เปรียบเทียบผลการตรวจของ '+qPos+' ทั้ง '+units.length+' สภ.';
+  $('qTitle').textContent={day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[qPer]+' ('+thDate(a)+(a!==b?' ถึง '+thDate(b):'')+') รวม '+tot+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้');
+  $('qPosChips').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.pos===qPos));
+  $('qChips').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.p===qPer));
+  if(charts.chQ)charts.chQ.destroy();
+  const mx=Math.max(1,...cnt);
+  charts.chQ=new Chart($('chQ'),{type:'bar',data:{labels:units,datasets:[{label:qPos,data:cnt,backgroundColor:QCOL[qPos]||'#1f5fa8',borderRadius:4}]},
+    plugins:[{id:'qVal',afterDatasetsDraw(c){const cx=c.ctx,meta=c.getDatasetMeta(0);cx.save();cx.textAlign='center';cx.textBaseline='bottom';cx.font='bold 14px Sarabun,sans-serif';cx.fillStyle='#e00000';
+      meta.data.forEach((bar,i)=>cx.fillText(cnt[i]+' ครั้ง',bar.x,bar.y-4));cx.restore()}}],
+    options:{responsive:true,aspectRatio:1.6,animation:false,layout:{padding:{top:24}},plugins:{legend:{display:false}},
+      scales:{x:{ticks:{autoSkip:false,minRotation:90,maxRotation:90,color:'#9b111e',font:{weight:'bold',size:12}}},y:{beginAtZero:true,suggestedMax:Math.ceil(mx*1.15),ticks:{precision:0}}}}});
+  $('tQ').innerHTML='<tr><th>สภ.</th><th>จำนวนรายงาน</th><th>จำนวนผลการตรวจ (ครั้ง)</th><th>ผู้รายงาน</th></tr>'
+    +units.map((u,i)=>`<tr><td>${esc(u)}</td><td>${rep[i]}</td><td><b>${cnt[i]}</b></td><td>${esc([...new Set(rows.filter(d=>d.unit===u).map(d=>d.name))].join(', '))||'-'}</td></tr>`).join('')
+    +`<tr class="tot"><td>รวมทุก สภ.</td><td>${rows.length}</td><td>${tot}</td><td></td></tr>`;
+}
+$('qDate').value=ymd(new Date());
+$('qDate').onchange=renderPos;
+$('qPosChips').innerHTML=QPOS.map(p=>`<button type="button" class="chip qp" data-pos="${esc(p)}">${esc(p)}</button>`).join('');
+$('qPosChips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{qPos=b.dataset.pos;renderPos()});
+$('qChips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{qPer=b.dataset.p;renderPos()});
+document.querySelectorAll('#sChips .chip[data-pos]').forEach(b=>b.onclick=()=>openPos(b.dataset.pos));
 
 // ----- แกลเลอรีภาพ -----
 let GAL=[],galOpen=false,lbIdx=0,lbPh=0;
