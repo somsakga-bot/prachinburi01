@@ -312,11 +312,12 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
     <div class="noprint ctl">
       <div class="chips" id="qPosChips" style="justify-content:center"></div>
       <div class="chips" id="qChips" style="justify-content:center">
+        <button type="button" class="chip" data-p="all">ทั้งหมด</button>
         <button type="button" class="chip on" data-p="day">รายวัน</button>
         <button type="button" class="chip" data-p="week">รายสัปดาห์</button>
         <button type="button" class="chip" data-p="month">รายเดือน</button>
       </div>
-      <div class="ctl2"><button type="button" onclick="shiftPos(-1)">&lt; ก่อนหน้า</button><input type="date" id="qDate" aria-label="เลือกวันที่"><button type="button" onclick="shiftPos(1)">ถัดไป &gt;</button></div>
+      <div class="ctl2" id="qCtl"><button type="button" onclick="shiftPos(-1)">&lt; ก่อนหน้า</button><input type="date" id="qDate" aria-label="เลือกวันที่"><button type="button" onclick="shiftPos(1)">ถัดไป &gt;</button></div>
     </div>
     <h3 id="qTitle" style="text-align:center"></h3>
     <canvas id="chQ"></canvas>
@@ -1026,23 +1027,26 @@ const QCOL={'ผกก.สภ.':'#9b111e','รอง ผกก.ป':'#0077b6','�
 let qPos=QPOS[0],qPer='day';
 function openPos(p){qPos=p;show('vPos')}
 function posRange(){
+  if(qPer==='all')return null;
   const [y,m,d]=$('qDate').value.split('-').map(Number),dt=new Date(y,m-1,d);
   if(qPer==='day')return[ymd(dt),ymd(dt)];
   if(qPer==='week'){const w=(dt.getDay()+6)%7;return[ymd(new Date(y,m-1,d-w)),ymd(new Date(y,m-1,d-w+6))]}
   return[ymd(new Date(y,m-1,1)),ymd(new Date(y,m,0))];
 }
 function shiftPos(n){
+  if(qPer==='all')return;
   const [y,m,d]=$('qDate').value.split('-').map(Number);
   $('qDate').value=ymd(qPer==='day'?new Date(y,m-1,d+n):qPer==='week'?new Date(y,m-1,d+7*n):new Date(y,m-1+n,1));
   renderPos();
 }
 function renderPos(){
   if(view!=='vPos'||!$('qDate').value)return;
-  const [a,b]=posRange(),units=Object.keys(UNITS);
-  const rows=DATA.filter(d=>(d.pos||'').trim()===qPos&&(d.time||'').slice(0,10)>=a&&(d.time||'').slice(0,10)<=b);
+  const rg=posRange(),[a,b]=rg||['',''],units=Object.keys(UNITS);
+  $('qCtl').style.display=rg?'':'none';
+  const rows=DATA.filter(d=>(d.pos||'').trim()===qPos&&(!rg||((d.time||'').slice(0,10)>=a&&(d.time||'').slice(0,10)<=b)));
   const cnt=units.map(u=>sumChk(rows.filter(d=>d.unit===u))),rep=units.map(u=>rows.filter(d=>d.unit===u).length),tot=cnt.reduce((x,y)=>x+y,0);
   $('qH').textContent='เปรียบเทียบผลการตรวจของ '+qPos+' ทั้ง '+units.length+' สภ.';
-  $('qTitle').textContent={day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[qPer]+' ('+thDate(a)+(a!==b?' ถึง '+thDate(b):'')+') รวม '+tot+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้');
+  $('qTitle').textContent=(rg?{day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[qPer]+' ('+thDate(a)+(a!==b?' ถึง '+thDate(b):'')+')':'ข้อมูลทั้งหมด')+' รวม '+tot+' ครั้ง'+(rows.length?'':' - ไม่มีข้อมูลในช่วงนี้');
   $('qPosChips').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.pos===qPos));
   $('qChips').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.p===qPer));
   if(charts.chQ)charts.chQ.destroy();
