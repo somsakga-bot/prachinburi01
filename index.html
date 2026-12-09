@@ -234,6 +234,8 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
 .hero .hl .pf figcaption{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;text-align:center;white-space:nowrap}
 .sv-note{margin:8px 0 0;color:#d00000;font-weight:700;text-align:center;font-size:.92rem}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px;align-items:center}.pchips span{font-size:.85em;color:#555;width:100%}.pchips button{border:1px solid #1a3fd6;background:#eef2ff;color:#1a3fd6;border-radius:16px;padding:5px 10px;font-size:.88em;cursor:pointer}.pchips button:active{background:#1a3fd6;color:#fff}
+.arw{width:1em;height:1em;vertical-align:-.15em;margin-right:4px}
+#backBtn,.bk{display:inline-flex;align-items:center;justify-content:center}
 </style>
 </head>
 <body>
@@ -244,7 +246,7 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
   <div class="ttl"><h1>รายงานผลการปฏิบัติการออกตรวจ</h1><p>ตำรวจภูธรจังหวัดปราจีนบุรี</p></div>
 </div>
 <div class="bar">
-  <button onclick="back()">ย้อนกลับ</button>
+  <button id="backBtn" onclick="back()">หน้าแรก</button>
   <button class="b-green" onclick="openForm()">บันทึกรายงาน</button>
   <button class="b-or" onclick="show('vSum')">สรุปผลรวมทุกหน่วย</button>
   <div class="dt" id="dtDate" aria-live="off">-</div>
@@ -312,7 +314,7 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
     <div id="tPbox"><table id="tP"></table></div>
     <h3>จำนวนครั้งการตรวจอื่นๆ (ช่วงที่เลือก)</h3>
     <div style="overflow:auto"><table id="tP2"></table></div>
-    <div class="noprint ctl2" style="margin-top:12px"><button type="button" onclick="back()">ย้อนกลับ</button><button type="button" class="b-blue" onclick="openPv()">พิมพ์รายงาน</button></div>
+    <div class="noprint ctl2" style="margin-top:12px"><button type="button" class="bk" onclick="back()"><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ย้อนกลับ</button><button type="button" class="b-blue" onclick="openPv()">พิมพ์รายงาน</button></div>
   </section>
 </div>
 <div id="vEdit" class="view">
@@ -456,7 +458,9 @@ lay=L.layerGroup().addTo(map);
 $('mapLg').innerHTML=[['org','การอบรมปล่อยแถวสายตรวจ'],['blue','ตรวจจุดเสี่ยง (ธนาคาร ร้านทอง ปั๊มน้ำมัน ฯลฯ)'],['dred','จุดตรวจ ว.43 / จุดสกัด'],['grn','stop walk & talk / ว.10 / cctv / ประวัติกลุ่มเสี่ยง / ยึดรถ / ปิดล้อม'],['pur','ตีวงสุรา'],['pink','ประชุมวิเคราะห์อาชญากรรม'],['fac','เฝ้าระวังโรงงาน 105 / 106'],['pit','บ่อขยะ/บ่อดิน/บ่อร้าง'],['sym','ตรวจสัมพันธ์'],['oth','การตรวจอื่นๆ']].map(([g,t])=>`<span><i style="background:${GCOL[g]}"></i>${t}</span>`).join('')+'<span class="mnote">(แผนที่แสดงหมุดย้อนหลัง 3 วัน)</span>';
 
 function doFocus(){if(!latestFocus)return;focusId=latestFocus.id;map.setView([latestFocus.la,latestFocus.ln],15)}
-function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));window.scrollTo(0,0);if(v==='vHome')setTimeout(()=>{map.invalidateSize();doFocus()},50);render()}
+const BACK_HTML='<svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ย้อนกลับ';
+function setBackLbl(){const b=$('backBtn');if(b)b.innerHTML=view==='vHome'?'หน้าแรก':BACK_HTML}
+function show(v){view=v;setBackLbl();document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));window.scrollTo(0,0);if(v==='vHome')setTimeout(()=>{map.invalidateSize();doFocus()},50);render()}
 function back(){if($('mapBox').classList.contains('full'))return fs();if(view!=='vHome')show('vHome')}
 function fs(){const b=$('mapBox');b.classList.toggle('full');$('fsBtn').textContent=b.classList.contains('full')?'ย่อกลับ':'ขยายเต็มจอ';setTimeout(()=>map.invalidateSize(),50)}
 function setUnit(u){cur=u;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.u===u));const c=UNITS[u];map.setView([c[0],c[1]],c[2]);focusId=null;render()}
