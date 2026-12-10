@@ -80,7 +80,7 @@ input,select,textarea{font:inherit;padding:8px;border:1px solid #b8c2d1;border-r
 .hint{font-size:.85rem;color:#556}
 footer{background:#0b4d27;color:#9cf0b0;text-align:center;padding:16px;font-weight:700;font-size:1.1rem}
 @media(max-width:600px){header h1{font-size:1rem}.kpi b{font-size:1.2rem}#mapBox{height:340px}}
-@media print{.gcard.hid{display:block}.bar,#modal,#fsBtn,.noprint{display:none!important}.hero{height:175px}body{background:#fff}section{break-inside:avoid}}
+@media print{.gcard.hid{display:block}.bar,#modal,#fsBtn,.noprint{display:none!important}.hero{height:175px}body{background:#fff}section{break-inside:auto}}
 /* สีตัวหนังสือหน้าสรุปรายบุคคล */
 #tP .c-name,#tP th.c-name,#tP2 .c-name,#tP2 th.c-name{color:#0b3d91}
 #tP .c-name small{color:#0b3d91}
@@ -241,6 +241,19 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
 .chip.qp.on{background:#1b7f3b;color:#fff}
 #tQ th,#tQ td{text-align:center}#tQ td:first-child,#tQ th:first-child{text-align:left;color:#9b111e;font-weight:700}#tQ td:last-child{text-align:left}
 #tQ tr.tot td{background:#fff3cd;font-weight:700;color:#e00000}
+/* พิมพ์ A4: ไม่ให้หน้าแรกว่าง และไม่ให้รายการขาดกลางแถว */
+@media print{
+ html,body{width:auto!important}
+ main{max-width:none;padding:0}
+ section{break-inside:auto!important;page-break-inside:auto!important;margin-bottom:8px;padding:8px;box-shadow:none}
+ h2,h3,.clg{break-after:avoid;page-break-after:avoid}
+ tr,td,th,.gcard,.kpi,.kpi div,.mlg,canvas,.chips{break-inside:avoid;page-break-inside:avoid}
+ canvas{max-width:100%!important;height:auto!important;max-height:150mm!important}
+ #mapBox{height:120mm}
+ .hero{height:150px}
+ .gal{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+body.pv section{break-inside:auto}
 </style>
 </head>
 <body>
@@ -283,7 +296,7 @@ body.pv>*:not(#pvBar):not(script){max-width:1040px;margin-left:auto;margin-right
     <div class="noprint ctl2" style="margin-bottom:10px"><select id="gUnit" aria-label="เลือกหน่วย" style="width:auto"></select></div>
     <div id="gal" class="gal"></div>
     <p id="gNone" class="hint" style="display:none">ยังไม่มีภาพที่รายงาน</p>
-    <div class="noprint ctl2" style="margin-top:10px"><button type="button" id="gMore" class="b-blue" style="display:none"></button></div>
+    <div class="noprint ctl2" style="margin-top:10px"><button type="button" id="gMore" class="b-blue" style="display:none"></button><button type="button" id="gLess" style="display:none">ซ่อนรายการเก่า (เลื่อนกลับขึ้น)</button></div>
   </section>
 </div>
 <div id="vSum" class="view">
@@ -594,14 +607,15 @@ function chart(id,rows,key,labels){
   const nm=ctx=>lastN[labels[ctx.index]];
   const xAx={stacked:true};
   let padB=0;
-  if(key==='name'){const mc=document.createElement('canvas').getContext('2d');mc.font='bold 13px Sarabun,sans-serif';padB=Math.ceil(Math.max(30,...labels.map(l=>mc.measureText(shortRankName(l)).width),...labels.map(l=>mc.measureText('รวม '+sumChk(rows.filter(r=>r.name===l))).width)))+14;xAx.ticks={autoSkip:false,callback:()=>'',padding:0,maxRotation:0,minRotation:0}}
+  if(key==='name'){const mc=document.createElement('canvas').getContext('2d');mc.font='bold 13px Sarabun,sans-serif';padB=Math.ceil(Math.max(30,...labels.map(l=>mc.measureText(shortRankName(l)).width+6+mc.measureText('รวม '+sumChk(rows.filter(r=>r.name===l))).width)))+14;xAx.ticks={autoSkip:false,callback:()=>'',padding:0,maxRotation:0,minRotation:0}}
   if(key==='unit')xAx.ticks={autoSkip:false,minRotation:90,maxRotation:90,color:'#9b111e',font:{weight:'bold',size:12}};
   const ch=charts[id]=new Chart($(id),{type:'bar',data:{labels,datasets:ds},
     plugins:key==='name'?[{id:'nameTot',afterDraw(c){const x=c.scales.x,cx=c.ctx,y0=x.bottom+8;cx.save();cx.textBaseline='middle';cx.textAlign='right';
-      const vt=(t,px)=>{cx.save();cx.translate(px,y0);cx.rotate(-Math.PI/2);cx.fillText(t,0,0);cx.restore()};
-      labels.forEach((l,i)=>{const px=x.getPixelForTick(i),f=freshN(lastN[l]);
-        cx.fillStyle=f?(nameBlinkOn?'#0f9d3a':'#c5d3ca'):'#666';cx.font=(f?'bold 13px':'12px')+' Sarabun,sans-serif';vt(shortRankName(l),px-9);
-        cx.fillStyle='#e00000';cx.font='bold 13px Sarabun,sans-serif';vt('รวม '+sumChk(rows.filter(r=>r.name===l)),px+9)});
+      // ชื่อ + รวม อยู่แนวตั้งเส้นเดียวกันใต้แท่ง (รวมชิดแกน ต่อด้วยชื่อ) ไม่ทับกันบนมือถือ
+      const vt=(t,px,off)=>{cx.save();cx.translate(px,y0);cx.rotate(-Math.PI/2);cx.fillText(t,-off,0);cx.restore()};
+      labels.forEach((l,i)=>{const px=x.getPixelForTick(i),f=freshN(lastN[l]),tt='รวม '+sumChk(rows.filter(r=>r.name===l));
+        cx.fillStyle='#e00000';cx.font='bold 13px Sarabun,sans-serif';const wt=cx.measureText(tt).width;vt(tt,px,0);
+        cx.fillStyle=f?(nameBlinkOn?'#0f9d3a':'#c5d3ca'):'#666';cx.font=(f?'bold 13px':'12px')+' Sarabun,sans-serif';vt(shortRankName(l),px,wt+6)});
       cx.restore()}}]:[],
     options:{responsive:true,aspectRatio:key==='unit'?1.5:2,layout:{padding:{bottom:padB}},plugins:{legend:{display:false}},scales:{x:xAx,y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
   ch._lastN=lastN;
@@ -1052,9 +1066,19 @@ function renderPos(){
   if(charts.chQ)charts.chQ.destroy();
   const mx=Math.max(1,...cnt);
   charts.chQ=new Chart($('chQ'),{type:'bar',data:{labels:units,datasets:[{label:qPos,data:cnt,backgroundColor:QCOL[qPos]||'#1f5fa8',borderRadius:4}]},
-    plugins:[{id:'qVal',afterDatasetsDraw(c){const cx=c.ctx,meta=c.getDatasetMeta(0);cx.save();cx.textAlign='center';cx.textBaseline='bottom';cx.font='bold 14px Sarabun,sans-serif';cx.fillStyle='#e00000';
-      meta.data.forEach((bar,i)=>cx.fillText(cnt[i]+' ครั้ง',bar.x,bar.y-4));cx.restore()}}],
-    options:{responsive:true,aspectRatio:1.6,animation:false,layout:{padding:{top:24}},plugins:{legend:{display:false}},
+    plugins:[{id:'qVal',afterDatasetsDraw(c){const cx=c.ctx,meta=c.getDatasetMeta(0);cx.save();cx.font='bold 14px Sarabun,sans-serif';cx.textBaseline='middle';
+      meta.data.forEach((bar,i)=>{const t=cnt[i]+' ครั้ง',w=cx.measureText(t).width,h=Math.abs(bar.base-bar.y);
+        cx.save();
+        if(cnt[i]>0&&h>=w+14){ // แท่งสูงพอ: ตัวเลขอยู่กลางแท่ง สีเขียว (มีพื้นขาวรองให้อ่านง่าย)
+          cx.translate(bar.x,(bar.y+bar.base)/2);cx.rotate(-Math.PI/2);cx.textAlign='center';
+          const pw=w+10,ph=18;cx.fillStyle='rgba(255,255,255,.92)';cx.beginPath();if(cx.roundRect)cx.roundRect(-pw/2,-ph/2,pw,ph,9);else cx.rect(-pw/2,-ph/2,pw,ph);cx.fill();
+          cx.fillStyle='#0a8f2e';cx.fillText(t,0,0);
+        }else{ // แท่งเตี้ย: ตัวเลขแนวตั้งเหนือแท่ง สีแดง
+          cx.translate(bar.x,bar.y-4);cx.rotate(-Math.PI/2);cx.textAlign='left';cx.fillStyle='#e00000';cx.fillText(t,0,0);
+        }
+        cx.restore()});
+      cx.restore()}}],
+    options:{responsive:true,aspectRatio:1.6,animation:false,layout:{padding:{top:70}},plugins:{legend:{display:false}},
       scales:{x:{ticks:{autoSkip:false,minRotation:90,maxRotation:90,color:'#9b111e',font:{weight:'bold',size:12}}},y:{beginAtZero:true,suggestedMax:Math.ceil(mx*1.15),ticks:{precision:0}}}}});
   $('tQ').innerHTML='<tr><th>สภ.</th><th>จำนวนรายงาน</th><th>จำนวนผลการตรวจ (ครั้ง)</th><th>ผู้รายงาน</th></tr>'
     +units.map((u,i)=>`<tr><td>${esc(u)}</td><td>${rep[i]}</td><td><b>${cnt[i]}</b></td><td>${esc([...new Set(rows.filter(d=>d.unit===u).map(d=>d.name))].join(', '))||'-'}</td></tr>`).join('')
@@ -1074,21 +1098,26 @@ const pinFresh=t=>{const x=tms(t);return x&&Date.now()-x<1800000&&Date.now()-x>-
 setInterval(()=>{document.querySelectorAll('.pinblink').forEach(p=>{if(!pinFresh(p.dataset.t))p.classList.remove('pinblink')})},5000);
 const galFresh=d=>{const t=tms(d.time);return t&&Date.now()-t<1800000&&Date.now()-t>-60000};
 setInterval(()=>{document.querySelectorAll('.gblink').forEach(b=>{if(!galFresh({time:b.dataset.t}))b.classList.remove('gblink')})},5000);
-const GAL_MAX=500; // ดูภาพได้สูงสุด 500 รายการล่าสุด
+const GAL_MAX=10000; // ดูภาพได้สูงสุด 10,000 รายการล่าสุด
+const GAL_STEP=100; // กดดูเพิ่มครั้งละ 100 รายการ (ไม่โหลดทั้งหมดพร้อมกัน เครื่องจะได้ไม่ช้า)
+let galShow=0;
 function renderGal(){
   const u=$('gUnit').value;
   GAL=DATA.filter(d=>(!u||d.unit===u)&&PH(d).length).map((d,k)=>[d,k]).sort((a,b)=>tms(b[0].time)-tms(a[0].time)||b[1]-a[1]).map(x=>x[0]).slice(0,GAL_MAX);
-  const lim=galPer()*4;
-  $('gal').innerHTML=GAL.map((d,i)=>{
+  const lim=galPer()*4;if(!galOpen)galShow=lim;const shown=Math.min(GAL.length,Math.max(lim,galShow));
+  $('gal').innerHTML=GAL.slice(0,shown).map((d,i)=>{
     const ph=PH(d);
     const la=(+d.lat).toFixed(6),ln=(+d.lng).toFixed(6);
-    return `<div class="gcard${!galOpen&&i>=lim?' hid':''}"><div class="gimgs">${ph.slice(0,2).map((p,j)=>`<img src="${esc(p)}" alt="ภาพการตรวจ" loading="lazy" onclick="openLb(${i},${j})" onerror="this.style.display='none'">`).join('')}</div>
+    return `<div class="gcard"><div class="gimgs">${ph.slice(0,2).map((p,j)=>`<img src="${esc(p)}" alt="ภาพการตรวจ" loading="lazy" onclick="openLb(${i},${j})" onerror="this.style.display='none'">`).join('')}</div>
     <div class="gt"><b${i<10&&galFresh(d)?' class="gblink" data-t="'+esc(d.time)+'"':''}>${esc(d.unit)}</b><br>${esc(d.time)}<br>${esc(lbl(d))} ${esc(d.tdetail)}<br>ผู้รายงาน: <span class="rptn${freshN(tms(d.time))?' rptb':''}" data-t="${tms(d.time)}">${esc(d.name)}</span><br>สถานที่: ${esc(d.place)}${d.geo?'<br>'+esc(d.geo):''}<br>พิกัด: <a href="https://www.google.com/maps?q=${la},${ln}" target="_blank" rel="noopener">${la}, ${ln}</a></div></div>`}).join('');
   $('gNone').style.display=GAL.length?'none':'block';
-  const m=$('gMore');m.style.display=GAL.length>lim?'inline-block':'none';
-  m.textContent=galOpen?'ซ่อนรายการเก่า (เลื่อนกลับขึ้น)':'ดูรายการเพิ่มเติม ('+(GAL.length-lim)+' รายการ'+(GAL.length>=GAL_MAX?' - แสดงสูงสุด '+GAL_MAX+' รายการล่าสุด':'')+')';
+  const m=$('gMore'),rest=GAL.length-shown;m.style.display=GAL.length>lim?'inline-block':'none';
+  $('gLess').style.display=shown>lim?'inline-block':'none';
+  m.style.display=rest>0?'inline-block':'none';
+  m.textContent='ดูรายการเพิ่มเติม (อีก '+Math.min(GAL_STEP,rest)+' จาก '+rest.toLocaleString()+' รายการ'+(GAL.length>=GAL_MAX?' - แสดงสูงสุด '+GAL_MAX.toLocaleString()+' รายการล่าสุด':'')+')';
 }
-$('gMore').onclick=()=>{galOpen=!galOpen;renderGal();if(!galOpen)$('gal').scrollIntoView({behavior:'smooth',block:'start'})};
+$('gMore').onclick=()=>{galOpen=true;galShow=Math.max(galShow,galPer()*4)+GAL_STEP;renderGal()};
+$('gLess').onclick=()=>{galOpen=false;renderGal();$('gal').scrollIntoView({behavior:'smooth',block:'start'})};
 $('gUnit').innerHTML=opt('ทุกหน่วย','')+Object.keys(UNITS).map(u=>opt(u)).join('');
 $('gUnit').onchange=()=>{galOpen=false;renderGal()};
 addEventListener('resize',()=>renderGal());
