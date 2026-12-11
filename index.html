@@ -420,7 +420,7 @@ section.s-race{border-color:#d35400}
     <label>เบอร์โทร<input id="fTel" type="tel" list="telList" autocomplete="off" required><datalist id="telList"></datalist></label>
     <label>ชื่อผู้บันทึกข้อมูล (บังคับ)<input id="fRec" required></label>
     <div class="lbl" id="tBoxL">การตรวจ 22 รายการ <small id="tCnt" style="font-weight:400;color:#555">(เลือกได้เพียง 1 รายการ)</small><div id="fTypeBox" class="tbox"></div><input id="fType" type="text" tabindex="-1" aria-hidden="true" style="display:none"></div>
-    <div class="lbl" id="rBoxL" style="display:none">หัวข้อมาตรการป้องกันแข่งรถ <small id="rCnt" style="font-weight:400;color:#555">(เลือกได้หลายรายการ)</small><div id="rBox" class="rbox"></div><input id="fRace" type="text" tabindex="-1" aria-hidden="true" style="display:none"><label id="lRDet" style="display:none;margin-top:6px">ดำเนินคดี (ระบุ)<input id="fRDet" placeholder="ระบุข้อหา / รายละเอียดการดำเนินคดี"></label></div>
+    <div class="lbl" id="rBoxL" style="display:none">หัวข้อมาตรการป้องกันแข่งรถ <small id="rCnt" style="font-weight:400;color:#555">(เลือกได้เพียง 1 รายการ)</small><div id="rBox" class="rbox"></div><input id="fRace" type="text" tabindex="-1" aria-hidden="true" style="display:none"><label id="lRDet" style="display:none;margin-top:6px">ดำเนินคดี (ระบุ)<input id="fRDet" placeholder="ระบุข้อหา / รายละเอียดการดำเนินคดี"></label></div>
     <label id="lSub">การตรวจอื่นๆ<select id="fSub"></select></label>
     <label id="lDet">ระบุ<input id="fDet" required></label>
     <label>สถานที่<input id="fPlace" required></label>
@@ -518,7 +518,7 @@ const sumChk=rows=>rows.reduce((a,d)=>a+chk(d),0); // ผลรวม = 18 ร�
 const lbl=d=>d.race?'มาตรการป้องกันแข่งรถ: '+d.ritems.join(' · '):[d.types.join(' · '),d.other].filter(Boolean).join(' › ');
 // ===== มาตรการป้องกันแข่งรถ (เก็บข้อมูลในชีทแยก "แข่งรถ" ผ่าน Apps Script อีกตัว) =====
 // วาง URL ของ Apps Script Web App ตัวใหม่ (ไฟล์ code_race.gs) ตรงนี้
-const RAPI='https://script.google.com/macros/s/AKfycbzcgsUG2LkfH3hDlmkbAZrGQQQhkWsglkzycS6HTfo4an6v-P_wBQwcQtdFpd4ZtBvZBA/exec';
+const RAPI='ใส่_URL_ของ_Apps_Script_มาตรการป้องกันแข่งรถ';
 const RAPI_OK=/^https:\/\/script\.google\.com\//.test(RAPI);
 // [หัวข้อ, สี, หัวข้อย่อย[], ต้องระบุ]
 const RG=[
@@ -817,11 +817,12 @@ function rSync(){
   const sel=$('fRace').value?$('fRace').value.split('|'):[];
   $('rBox').querySelectorAll('input').forEach(c=>c.checked=sel.includes(c.value));
   const law=sel.includes('ดำเนินคดี');$('lRDet').style.display=law?'':'none';$('fRDet').required=law&&formMode==='race';
-  $('rCnt').textContent=sel.length?'(เลือกแล้ว '+sel.length+' รายการ)':'(เลือกได้หลายรายการ)';
+  $('rCnt').textContent=sel.length?'(เลือกแล้ว 1 รายการ)':'(เลือกได้เพียง 1 รายการ)';
 }
 $('rBox').innerHTML=RG.map(([g,c,subs])=>`<div class="rg" style="--gc:${c}">${subs.length?`<div class="rgh">${esc(g)}</div>`:''}<div class="rgi">`+
   (subs.length?subs.map(sb=>`<label><input type="checkbox" value="${esc(g+' › '+sb)}"><span>${esc(sb)}</span></label>`).join(''):`<label><input type="checkbox" value="${esc(g)}"><span style="color:${c};font-weight:700">${esc(g)}${g==='ดำเนินคดี'?' ...ระบุ':''}</span></label>`)+'</div></div>').join('');
-$('rBox').addEventListener('change',()=>{$('fRace').value=[...$('rBox').querySelectorAll('input:checked')].map(c=>c.value).join('|');rSync();saveDraft()});
+$('rBox').addEventListener('change',e=>{const t=e.target;if(t&&t.checked)$('rBox').querySelectorAll('input').forEach(c=>{if(c!==t)c.checked=false}); // เลือกได้เพียง 1 รายการ
+  $('fRace').value=[...$('rBox').querySelectorAll('input:checked')].map(c=>c.value).join('|');rSync();saveDraft()});
 function openForm(id,mode){
   editId=id||null;photos=[];gpos=null;$('f').reset();applyType();renderTh();setMode(mode);
   $('fUnit').value=cur;$('mt').textContent=id?'แก้ไขข้อมูลรายงาน':(formMode==='race'?'บันทึกรายงานมาตรการป้องกันแข่งรถ':'บันทึกรายงานการตรวจ');
@@ -998,7 +999,8 @@ async function save(e){
   if(!affOK())return;
   if(!$('fRec').value.trim())return alert('กรุณาใส่ชื่อผู้บันทึกข้อมูล');
   if(formMode==='race'){
-    if(!$('fRace').value)return alert('กรุณาเลือกหัวข้อมาตรการป้องกันแข่งรถ อย่างน้อย 1 รายการ');
+    if(!$('fRace').value)return alert('กรุณาเลือกหัวข้อมาตรการป้องกันแข่งรถ 1 รายการ');
+    if($('fRace').value.split('|').length>1)return alert('เลือกหัวข้อมาตรการป้องกันแข่งรถได้เพียง 1 รายการ');
     if($('fRace').value.split('|').includes('ดำเนินคดี')&&!$('fRDet').value.trim())return alert('กรุณาระบุรายละเอียดการดำเนินคดี');
     if(!RAPI_OK)return alert('ยังไม่ได้ตั้งค่า URL ของ Apps Script มาตรการป้องกันแข่งรถ (ค่า RAPI ในไฟล์ index.html)');
   }else if(!$('fType').value&&!$('fSub').value)return alert('กรุณาเลือกการตรวจ 22 รายการ หรือการตรวจอื่นๆ อย่างน้อย 1 รายการ');
