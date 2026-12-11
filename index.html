@@ -273,7 +273,7 @@ section.s-race{border-color:#d35400}
 #tR .c-tot{color:#e00000;font-weight:700}
 #tR tr.tot td{border-top:2px solid #e00000;color:#e00000;font-weight:700;background:#fff8f2}
 #tR tr.grp td{background:#f7f7f7;font-weight:700}
-.gcard .gt .rtag{display:inline-block;background:#d35400;color:#fff;border-radius:4px;padding:0 4px;font-size:.92em}
+.rtag{display:inline-block;background:#d35400;color:#fff;border-radius:4px;padding:0 4px;font-size:.92em}
 </style>
 </head>
 <body>
@@ -518,7 +518,7 @@ const sumChk=rows=>rows.reduce((a,d)=>a+chk(d),0); // ผลรวม = 18 ร�
 const lbl=d=>d.race?'มาตรการป้องกันแข่งรถ: '+d.ritems.join(' · '):[d.types.join(' · '),d.other].filter(Boolean).join(' › ');
 // ===== มาตรการป้องกันแข่งรถ (เก็บข้อมูลในชีทแยก "แข่งรถ" ผ่าน Apps Script อีกตัว) =====
 // วาง URL ของ Apps Script Web App ตัวใหม่ (ไฟล์ code_race.gs) ตรงนี้
-const RAPI='https://script.google.com/macros/s/AKfycbzuKnGGWi7__tuvUB-I7w2Ep7INg4DfWolsHZ86xSDlUTHLhCSaJ4Sa7s4gYTSvkmLyqg/exec';
+const RAPI='ใส่_URL_ของ_Apps_Script_มาตรการป้องกันแข่งรถ';
 const RAPI_OK=/^https:\/\/script\.google\.com\//.test(RAPI);
 // [หัวข้อ, สี, หัวข้อย่อย[], ต้องระบุ]
 const RG=[
@@ -620,7 +620,8 @@ function render(){
    +cols.map(c=>`<tr><td class="c-lbl gc-${c[1]}">${c[0]}</td>`+units.map(u=>`<td${gcl(c[1])}>${SD.filter(d=>d.unit===u&&c[2](d)).length}</td>`).join('')+`<td class="c-red"><b>${SD.filter(c[2]).length}</b></td></tr>`).join('')
    +'<tr class="tot"><td class="c-lbl">รวม</td>'+units.map(u=>`<td>${sumChk(SD.filter(d=>d.unit===u))}</td>`).join('')+`<td>${sumChk(SD)}</td></tr>`;
   renderPos();renderRace();
-  $('tE').innerHTML='<tr><th>วันเวลา</th><th>การตรวจ</th><th>ผู้รายงาน</th><th>สถานที่</th><th class="noprint"></th></tr>'+m.slice().reverse().map(d=>`<tr><td>${esc(d.time)}</td><td>${esc(lbl(d))} ${esc(d.tdetail)}</td><td>${esc(d.name)}<br>${esc(d.pos)}</td><td>${esc(d.place)}</td><td class="noprint"><button class="b-blue" onclick="openForm('${d.id}')">แก้ไข</button> <button onclick="del('${d.id}')">ลบ</button></td></tr>`).join('');
+  const em=m.map((d,k)=>[d,k]).concat(RDATA.filter(d=>d.unit===cur).map((d,k)=>[d,k])).sort((a,b)=>tms(b[0].time)-tms(a[0].time)||b[1]-a[1]).map(x=>x[0]);
+  $('tE').innerHTML='<tr><th>วันเวลา</th><th>การตรวจ</th><th>ผู้รายงาน</th><th>สถานที่</th><th class="noprint"></th></tr>'+em.map(d=>{const md=d.race?"'race'":"'chk'";return `<tr><td>${esc(d.time)}</td><td>${d.race?'<span class="rtag">แข่งรถ</span> '+esc(d.ritems.join(' · ')):esc(lbl(d))} ${esc(d.tdetail)}</td><td>${esc(d.name)}<br>${esc(d.pos)}</td><td>${esc(d.place)}</td><td class="noprint"><button class="b-blue" onclick="openForm('${esc(d.id)}',${md})">แก้ไข</button> <button onclick="del('${esc(d.id)}',${md})">ลบ</button></td></tr>`}).join('');
 }
 function subTable(rows){
   const names=[...new Set(rows.filter(r=>r.other).map(r=>r.name))];
@@ -701,11 +702,13 @@ function chart(id,rows,key,labels){
     return `<div data-k="${k}" class="${cls}" data-t="${last}" title="${rk?'ตรวจมากเป็นอันดับ '+rk+' (รวมทุก สภ.) - ':''}กดเพื่อซ่อน/แสดง"><i class="${fresh10(lastT[d.label])?'swb':''}" data-t="${lastT[d.label]||0}" style="background:${d.backgroundColor}"></i><span>${esc(d.label)}</span>${rk?'<b class="rkb">'+rk+'</b>':''}</div>`}).join('');
   lg.onclick=e=>{const el=e.target.closest('[data-k]');if(!el)return;const k=+el.dataset.k;ch.setDatasetVisibility(k,!ch.isDatasetVisible(k));el.classList.toggle('off',!ch.isDatasetVisible(k));ch.update()};
 }
-async function del(id){
+async function del(id,mode){
+  const isR=mode==='race';
+  if(isR&&!RAPI_OK)return alert('ยังไม่ได้ตั้งค่า URL ของ Apps Script มาตรการป้องกันแข่งรถ');
   if(!confirm('ยืนยันลบรายการนี้?'))return;
   busy('กำลังลบเอกสาร กรุณารอ...');
   try{
-    const r=await post({act:'del',id,pw:pw()});
+    const r=await post({act:'del',id,pw:pw()},isR?RAPI:API);
     if(!r.ok){sessionStorage.removeItem('pw');unbusy();alert(r.msg);return}
     busy('กำลังอัปเดตข้อมูล...');await load();
     $('busyTxt').textContent='ลบเอกสารเสร็จสมบูรณ์';$('busySub').style.display='none';$('busy').classList.add('ok');
@@ -827,11 +830,13 @@ function openForm(id,mode){
   editId=id||null;photos=[];gpos=null;$('f').reset();applyType();renderTh();setMode(mode);
   $('fUnit').value=cur;$('mt').textContent=id?'แก้ไขข้อมูลรายงาน':(formMode==='race'?'บันทึกรายงานมาตรการป้องกันแข่งรถ':'บันทึกรายงานการตรวจ');
   $('camBtn').style.display=id?'none':'inline-block';
-  if(id){const d=DATA.find(x=>x.id===id);
+  if(id){const d=(formMode==='race'?RDATA:DATA).find(x=>x.id===id);if(!d){alert('ไม่พบรายการนี้ อาจถูกลบไปแล้ว');return}
     $('fUnit').value=d.unit;
     const base=POS.find(p=>p.includes('...')&&d.pos.startsWith(p.split('...')[0]));
     $('fPos').value=POS.includes(d.pos)?d.pos:(base||'');$('fPosX').style.display=base&&!POS.includes(d.pos)?'block':'none';if(base&&!POS.includes(d.pos))$('fPosX').value=d.pos;
-    $('fName').value=d.name;$('fTel').value=d.tel;$('fRec').value=d.rec;$('fType').value=d.types.join('|');applyType(d.other);$('fDet').value=d.tdetail;$('fPlace').value=d.place;$('fRes').value=d.result;$('fArr').value=d.arrest;gpos=[+d.lat,+d.lng];$('fCoord').value=d.lat+', '+d.lng;$('fGeo').value=d.geo||''}
+    if(formMode==='race'){$('fName').value=d.name;$('fTel').value=d.tel;$('fRec').value=d.rec;$('fRace').value=d.ritems.join('|');$('fRDet').value=d.detail||'';$('fPlace').value=d.place;rSync();$('mt').textContent='แก้ไขข้อมูลรายงานมาตรการป้องกันแข่งรถ'}
+    else{$('fName').value=d.name;$('fTel').value=d.tel;$('fRec').value=d.rec;$('fType').value=d.types.join('|');applyType(d.other);$('fDet').value=d.tdetail;$('fPlace').value=d.place;$('fRes').value=d.result;$('fArr').value=d.arrest}
+    gpos=[+d.lat,+d.lng];$('fCoord').value=d.lat+', '+d.lng;$('fGeo').value=d.geo||''}
   else $('fRec').value=localStorage.rec||'';
   fillTelList();fillPeople();fillPhrases();$('modal').classList.add('on');
 }
