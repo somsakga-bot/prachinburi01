@@ -1349,7 +1349,7 @@ function renderRace(){
   h+='<tr class="tot"><td class="c-lbl">รวม</td>'+labels.map(l=>sumCell(sel(l))).join('')+sumCell(rows)+'</tr>';
   $('tR').innerHTML=h;
 }
-$('rUnit').innerHTML=opt('ทุกหน่วย (เปรียบเทียบ 11 สภ.)','')+Object.keys(UNITS).map(u=>opt(u)).join('');
+$('rUnit').innerHTML=opt('ทุกหน่วย','')+Object.keys(UNITS).map(u=>opt(u)).join('');
 $('rDate').value=ymd(new Date());
 $('rDate').onchange=renderRace;$('rUnit').onchange=renderRace;
 document.querySelectorAll('#rChips .chip').forEach(b=>b.onclick=()=>{rPer=b.dataset.p;renderRace()});
