@@ -961,6 +961,18 @@ function shoot(){
   saveDraft();$('camCnt').textContent=photos.length+'/'+maxPhotos();
   if(photos.length>=maxPhotos())closeCam();else $('camMsg').textContent='บันทึกภาพที่ '+photos.length+' แล้ว ถ่ายต่อหรือกดปิดกล้อง';
 }
+// ----- กันรายงานซ้ำซ้อน: ผู้รายงานคนเดียวกัน ในวันเดียวกัน ที่สถานที่ชื่อเดียวกัน หรืออยู่ห่างจากจุดเดิมไม่เกิน 20 เมตร -----
+const DUP_M=20;
+const normPlace=x=>String(x||'').replace(/\s+/g,'').toLowerCase();
+function dupOf(){
+  const name=$('fName').value,pl=normPlace($('fPlace').value),today=thaiToday();
+  const list=(formMode==='race'?RDATA:DATA).filter(d=>(d.time||'').slice(0,10)===today&&sameName(d.name,name));
+  for(const d of list){
+    if(pl&&normPlace(d.place)===pl)return{...d,why:'สถานที่ชื่อเดียวกัน'};
+    if(gpos&&+d.lat&&+d.lng){const m=distM(gpos[0],gpos[1],+d.lat,+d.lng);if(m<=DUP_M)return{...d,why:'ห่างจากจุดเดิม '+Math.round(m)+' เมตร'}}
+  }
+  return null;
+}
 // อำเภอที่ตั้งของแต่ละ สภ. (ใช้ตรวจว่าผู้รายงานอยู่ในพื้นที่รับผิดชอบหรือไม่ จากชื่อสถานที่ของพิกัดตอนถ่ายภาพ)
 const UNIT_AMP={
  'สภ.เมืองปราจีนบุรี':['เมืองปราจีนบุรี'],'สภ.กบินทร์บุรี':['กบินทร์บุรี'],'สภ.ศรีมหาโพธิ':['ศรีมหาโพธิ'],
@@ -1115,6 +1127,7 @@ async function doSave(){
   if(!gpos)return alert('ยังอ่านพิกัดไม่ได้ กรุณาเปิด GPS ในโทรศัพท์ และกด "อนุญาต" การเข้าถึงตำแหน่งของเว็บนี้ แล้วลองใหม่');
   if(!editId&&geoP){busy('กำลังตรวจสอบพื้นที่รับผิดชอบ...');try{await geoP}catch(_){}}
   if(!areaWarn()){unbusy();return alert('ท่านอยู่นอกพื้นที่รับผิดชอบ\n'+$('fUnit').value+' รับผิดชอบพื้นที่ อ.'+(UNIT_AMP[$('fUnit').value]||[]).join(' / อ.')+'\nสถานที่ถ่ายภาพ: '+$('fGeo').value)}
+  if(!editId){const dp=dupOf();if(dp){unbusy();return alert('ท่านรายงานซ้ำซ้อน\nมีรายงานของ '+dp.name+' วันนี้ เวลา '+String(dp.time).slice(11,16)+' น.\nที่ '+(dp.place||'-')+(dp.why?' ('+dp.why+')':'')+'\nไม่สามารถบันทึกซ้ำได้')}}
   if(!editId){
     const last=(formMode==='race'?RDATA:DATA).filter(d=>d.unit===$('fUnit').value&&d.rec===$('fRec').value).pop();
     if(last&&(Date.now()-tms(last.time))<120000)return alert('ต้องเว้นระยะการบันทึกอย่างน้อย 2 นาที');
