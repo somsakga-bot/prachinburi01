@@ -279,9 +279,9 @@ body.pr-race #vHome>section:not(.s-race){display:none!important}
 body.pr-race .s-race{border-top:5px solid #d35400}
 body.pr-race #tRbox{overflow:visible}
 @media print{body.pr-race #tR td.c-lbl,body.pr-race #tR th.c-lbl{position:static}body.pr-race #tR{font-size:.62rem}}
-#rCtl{flex-wrap:nowrap;gap:5px}
-#rCtl button{padding:7px 9px;white-space:nowrap;font-size:.85rem}
-#rCtl input{width:132px;min-width:0;padding:6px 4px;font-size:.85rem}
+#rCtl,#qCtl{flex-wrap:nowrap;gap:5px}
+#rCtl button,#qCtl button{padding:7px 9px;white-space:nowrap;font-size:.85rem}
+#rCtl input,#qCtl input{width:132px;min-width:0;padding:6px 4px;font-size:.85rem}
 /* กระพริบ 30 นาที เมื่อมีรายงานป้องกันแข่งรถใหม่ */
 @keyframes rbl{0%,100%{background:#ffb066;box-shadow:0 0 0 2px #ff6a00 inset}50%{background:transparent;box-shadow:none}}
 .rbl{animation:rbl 1s steps(1) infinite;border-radius:4px}
@@ -380,7 +380,7 @@ body.pr-race #tRbox{overflow:visible}
         <button type="button" class="chip" data-p="week">รายสัปดาห์</button>
         <button type="button" class="chip" data-p="month">รายเดือน</button>
       </div>
-      <div class="ctl2" id="qCtl"><button type="button" onclick="shiftPos(-1)">&lt; ก่อนหน้า</button><input type="date" id="qDate" aria-label="เลือกวันที่"><button type="button" onclick="shiftPos(1)">ถัดไป &gt;</button></div>
+      <div class="ctl2" id="qCtl"><button type="button" onclick="shiftPos(-1)">&lt; ก่อน</button><input type="date" id="qDate" aria-label="เลือกวันที่"><button type="button" onclick="shiftPos(1)">ถัดไป &gt;</button></div>
     </div>
     <h3 id="qTitle" style="text-align:center"></h3>
     <canvas id="chQ"></canvas>
