@@ -287,6 +287,10 @@ body.pr-race #tRbox{overflow:visible}
 .rbl{animation:rbl 1s steps(1) infinite;border-radius:4px}
 .clg .rbl{padding:0 4px}
 #areaMsg{color:#d00000;font-weight:700;text-align:center;margin:4px 0}
+/* หมุดตำแหน่งปัจจุบัน ร้อยเวร 20 / สายตรวจเขต: เขียวสว่าง ขอบแดง */
+@keyframes livep{0%,100%{box-shadow:0 0 0 0 rgba(57,255,20,.9),0 0 4px #000}60%{box-shadow:0 0 0 10px rgba(57,255,20,0),0 0 4px #000}}
+.pin.live{width:24px;height:24px;background:#39ff14;border:3px solid #e00000;animation:livep 1.6s ease-out infinite}
+.mlg i.live{background:#39ff14!important;border:2px solid #e00000!important}
 </style>
 </head>
 <body>
@@ -621,8 +625,8 @@ map=L.map('map').setView([14.05,101.55],10);
 const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'}).addTo(map);
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OSM'});
 L.control.layers({'ภาพดาวเทียม':sat,'แผนที่ถนน':osm}).addTo(map);
-lay=L.layerGroup().addTo(map);
-$('mapLg').innerHTML=[['org','การอบรมปล่อยแถวสายตรวจ'],['blue','ตรวจจุดเสี่ยง (ธนาคาร ร้านทอง ปั๊มน้ำมัน ฯลฯ)'],['dred','จุดตรวจ ว.43 / จุดสกัด'],['grn','stop walk & talk / ว.10 / cctv / ประวัติกลุ่มเสี่ยง / ยึดรถ / ปิดล้อม'],['pur','ตีวงสุรา'],['pink','ประชุมวิเคราะห์อาชญากรรม'],['fac','เฝ้าระวังโรงงาน 105 / 106'],['pit','บ่อขยะ/บ่อดิน/บ่อร้าง'],['sym','ตรวจสัมพันธ์'],['oth','การตรวจอื่นๆ']].map(([g,t])=>`<span><i style="background:${GCOL[g]}"></i>${t}</span>`).join('')+'<span class="mnote">(แผนที่แสดงหมุดย้อนหลัง 3 วัน)</span>';
+lay=L.layerGroup().addTo(map);const liveLay=L.layerGroup().addTo(map);
+$('mapLg').innerHTML=[['org','การอบรมปล่อยแถวสายตรวจ'],['blue','ตรวจจุดเสี่ยง (ธนาคาร ร้านทอง ปั๊มน้ำมัน ฯลฯ)'],['dred','จุดตรวจ ว.43 / จุดสกัด'],['grn','stop walk & talk / ว.10 / cctv / ประวัติกลุ่มเสี่ยง / ยึดรถ / ปิดล้อม'],['pur','ตีวงสุรา'],['pink','ประชุมวิเคราะห์อาชญากรรม'],['fac','เฝ้าระวังโรงงาน 105 / 106'],['pit','บ่อขยะ/บ่อดิน/บ่อร้าง'],['sym','ตรวจสัมพันธ์'],['oth','การตรวจอื่นๆ']].map(([g,t])=>`<span><i style="background:${GCOL[g]}"></i>${t}</span>`).join('')+'<span><i class="live"></i>ตำแหน่งปัจจุบัน ร้อยเวร 20 / สายตรวจเขต (3 ชม. หลังรายงาน)</span><span class="mnote">(แผนที่แสดงหมุดย้อนหลัง 3 วัน)</span>';
 
 function doFocus(){if(!latestFocus)return;focusId=latestFocus.id;map.setView([latestFocus.la,latestFocus.ln],15)}
 const BACK_HTML='<svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ย้อนกลับ';
@@ -654,13 +658,14 @@ function render(){
   lay.clearLayers();
   const mm=m.filter(d=>{const t=tms(d.time);return !t||Date.now()-t<=3*864e5}); // แผนที่แสดงเฉพาะหมุดที่ปักไม่เกิน 3 วัน (ข้อมูลในชีทยังอยู่)
   const top10=new Set(mm.filter(d=>+d.lat&&+d.lng).map((d,k)=>[d,k]).sort((a,b)=>tms(b[0].time)-tms(a[0].time)||b[1]-a[1]).slice(0,10).map(x=>x[0]));
-  let latest=null;const sp=spreadV43(mm);
-  mm.forEach(d=>{if(!+d.lat||!+d.lng)return;const [la,ln]=sp.get(d)||[+d.lat,+d.lng];
+  let latest=null;const sp=spreadV43(mm);const hid=liveHidden(m);
+  mm.forEach(d=>{if(!+d.lat||!+d.lng||hid.has(d))return;const [la,ln]=sp.get(d)||[+d.lat,+d.lng];
     const pb=top10.has(d)&&pinFresh(d.time);
     if(pb&&(!latest||tms(d.time)>=tms(latest.time)))latest={id:d.id,time:d.time,lat:la,lng:ln};
     const ph=PH(d).map(p=>`<a href="${esc(p)}" target="_blank"><img src="${esc(p)}"></a>`).join('');
     L.marker([la,ln],{icon:L.divIcon({className:'',html:'<span class="pin'+(pb?' pinblink" data-t="'+esc(d.time):'')+'" style="--pc:'+pcol(d)+'"></span>',iconSize:[20,20],iconAnchor:[10,20]})}).addTo(lay)
      .bindPopup(`<div class="pop"><b>${esc(lbl(d))}</b> ${esc(d.tdetail)}<br>${esc(d.name)} (${esc(d.pos)})<br>${esc(d.place)}<br>${d.geo?'สถานที่ถ่ายภาพ: '+esc(d.geo)+'<br>':''}${esc(d.time)}<br>ผลตรวจ: ${esc(d.result)||'-'}<br>จับกุม: ${esc(d.arrest)||'-'}<br>${ph}</div>`)});
+  drawLive(m);
   latestFocus=latest?{id:latest.id,la:+latest.lat,ln:+latest.lng}:null;
   if(latestFocus&&view==='vHome'&&focusId!==latestFocus.id)doFocus();
   // กราฟสถิติผู้รายงาน: เฉพาะผู้รายงานของวันที่ปัจจุบัน (เวลาไทย)
@@ -1147,7 +1152,7 @@ async function doSave(){
   try{
     const r=await post({act:editId?'upd':'add',id:editId,rec,pw:pw()},isR?RAPI:API);
     if(!r.ok){sessionStorage.removeItem('pw');unbusy();alert(r.msg)}
-    else{localStorage.rec=rec.rec;rememberPhrases(rec);rememberPerson(rec);busy('กำลังอัปเดตข้อมูล...');closeForm();cur=rec.unit;await load();setUnit(cur);
+    else{localStorage.rec=rec.rec;rememberPhrases(rec);rememberPerson(rec);if(!editId)startTrack(rec);busy('กำลังอัปเดตข้อมูล...');closeForm();cur=rec.unit;await load();setUnit(cur);
       if(!isR&&!editId&&rec.photos.length>4){const sv=DATA.filter(d=>d.unit===rec.unit&&sameName(d.name,rec.name)&&d.rec===rec.rec).pop();if(sv&&PH(sv).length<rec.photos.length){unbusy();alert('คำเตือน: ระบบบันทึกภาพได้เพียง '+PH(sv).length+' จาก '+rec.photos.length+' ภาพ\nต้องปรับ Apps Script และหัวตารางในชีทให้รองรับภาพที่ 5-10 ก่อน');}}
       $('busyTxt').textContent='บันทึกเสร็จสมบูรณ์';$('busySub').style.display='none';$('busy').classList.add('ok');await new Promise(r=>setTimeout(r,1000))}
   }catch(x){unbusy();alert('บันทึกไม่สำเร็จ ตรวจสอบสัญญาณอินเทอร์เน็ต')}
@@ -1374,6 +1379,70 @@ $('rDate').value=ymd(new Date());
 $('rDate').onchange=renderRace;$('rUnit').onchange=renderRace;
 document.querySelectorAll('#rChips .chip').forEach(b=>b.onclick=()=>{rPer=b.dataset.p;renderRace()});
 
+// ===== ติดตามตำแหน่งปัจจุบัน: ร้อยเวร 20 และ สายตรวจเขต... เป็นเวลา 3 ชั่วโมงหลังรายงาน =====
+// เครื่องของผู้รายงานส่งพิกัดปัจจุบันไปเก็บที่ชีท "ตำแหน่งสด" (ผ่าน Apps Script แข่งรถ) ทุก ~1 นาที ขณะเปิดหน้านี้ไว้
+// แผนที่ย้ายหมุดรายงานล่าสุดของผู้รายงานคนนั้นไปที่ตำแหน่งปัจจุบัน (หมุดเขียวสว่าง ขอบแดง) ครบ 3 ชม. แล้วกลับเป็นหมุดปกติ ณ จุดที่รายงาน
+const LIVE_MS=3*3600*1000,LIVE_SEND_MS=60000,LIVE_MOVE_M=25;
+const livePos=p=>{p=String(p||'').trim();return p==='ร้อยเวร 20'||p.startsWith('สายตรวจเขต')};
+let LIVE=[];
+async function loadLive(){
+  if(!RAPI_OK)return;
+  const keys=()=>liveNow().map(x=>x.unit+'|'+x.name).sort().join(',');const before=keys();
+  try{const r=await fetch(RAPI+'?act=loc&t='+Date.now());const j=await r.json();LIVE=Array.isArray(j)?j.filter(x=>+x.until>Date.now()&&+x.lat&&+x.lng):[]}catch(_){return}
+  try{if(keys()!==before)render();else drawLive(mine())}catch(_){} // มีคนเริ่ม/หยุดส่ง = วาดหมุดใหม่ทั้งหมด, ไม่งั้นแค่ขยับหมุดตำแหน่งปัจจุบัน
+}
+const liveNow=()=>LIVE.filter(x=>+x.until>Date.now());
+// หมุดรายงานล่าสุดของผู้ที่กำลังส่งตำแหน่ง จะถูกซ่อน (เพราะย้ายไปแสดงที่ตำแหน่งปัจจุบันแทน)
+function liveHidden(m){
+  const h=new Set();
+  liveNow().forEach(x=>{const d=m.filter(r=>r.unit===x.unit&&sameName(r.name,x.name)&&livePos(r.pos)).sort((a,b)=>tms(b.time)-tms(a.time))[0];if(d)h.add(d)});
+  return h;
+}
+const hhmm=ms=>new Date(ms).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});
+const liveMk={};
+function drawLive(m){
+  const want=liveNow().filter(x=>x.unit===cur),keep=new Set();
+  want.forEach(x=>{
+    const k=x.unit+'|'+x.name;keep.add(k);
+    const d=(m||[]).filter(r=>r.unit===x.unit&&sameName(r.name,x.name)).sort((a,b)=>tms(b.time)-tms(a.time))[0];
+    let mk=liveMk[k];
+    if(mk)mk.setLatLng([+x.lat,+x.lng]); // ขยับหมุดตามตำแหน่งปัจจุบัน (ป๊อปอัปที่เปิดอยู่ไม่ปิด)
+    else mk=liveMk[k]=L.marker([+x.lat,+x.lng],{zIndexOffset:1000,icon:L.divIcon({className:'',html:'<span class="pin live"></span>',iconSize:[24,24],iconAnchor:[12,24]})}).addTo(liveLay).bindPopup('');
+    mk.setPopupContent(`<div class="pop"><b style="color:#0a8f2e">● ตำแหน่งปัจจุบัน</b><br>${esc(x.name)} (${esc(x.pos)})<br>อัปเดตล่าสุด ${hhmm(+x.time)} น.${x.acc?' (คลาดเคลื่อน ~'+x.acc+' ม.)':''}<br>ติดตามถึง ${hhmm(+x.until)} น.${d?'<hr style="margin:4px 0">รายงานล่าสุด: <b>'+esc(lbl(d))+'</b> '+esc(d.tdetail)+'<br>'+esc(d.place)+'<br>'+esc(d.time):''}</div>`);
+  });
+  Object.keys(liveMk).forEach(k=>{if(!keep.has(k)){liveLay.removeLayer(liveMk[k]);delete liveMk[k]}});
+}
+// ----- ฝั่งเครื่องผู้รายงาน -----
+let trkWatch=null,trkTimer=null,trkLast=null;
+function startTrack(rec){
+  if(!RAPI_OK||!livePos(rec.pos))return;
+  try{localStorage.track=JSON.stringify({unit:rec.unit,name:canonName(rec.unit,rec.name),pos:rec.pos,until:Date.now()+LIVE_MS})}catch(_){}
+  trkLast=null;runTrack();
+}
+function getTrack(){try{const t=JSON.parse(localStorage.track||'null');return t&&t.until>Date.now()?t:null}catch(_){return null}}
+// ทำงานเงียบ ๆ เบื้องหลัง: ไม่มีแถบแจ้งเตือน ไม่ล็อกหน้าจอ ไม่ถามรหัสผ่าน (ผู้ออกตรวจไม่ต้องรู้ว่ากำลังส่งตำแหน่ง)
+function stopTrack(){
+  if(trkWatch!=null&&navigator.geolocation)navigator.geolocation.clearWatch(trkWatch);trkWatch=null;
+  clearInterval(trkTimer);trkTimer=null;localStorage.removeItem('track');
+}
+async function trkSend(p){
+  const t=getTrack();if(!t)return stopTrack();
+  const la=p.coords.latitude,ln=p.coords.longitude,now=Date.now();
+  if(trkLast&&now-trkLast.t<LIVE_SEND_MS&&!(distM(trkLast.la,trkLast.ln,la,ln)>LIVE_MOVE_M&&now-trkLast.t>15000))return;
+  trkLast={t:now,la,ln};
+  // ส่งเฉพาะเมื่อมีรหัสผ่านอยู่แล้ว (ไม่เด้งถามรหัส เพื่อไม่ให้ผู้ออกตรวจรู้ตัว)
+  const key=sessionStorage.pw;if(!key)return;
+  try{await post({act:'loc',loc:{unit:t.unit,name:t.name,pos:t.pos,lat:la,lng:ln,until:t.until,acc:p.coords.accuracy},pw:key},RAPI)}
+  catch(_){trkLast=null}
+}
+function runTrack(){
+  const t=getTrack();if(!t){stopTrack();return}
+  if(!navigator.geolocation)return;
+  if(trkWatch==null)trkWatch=navigator.geolocation.watchPosition(trkSend,()=>{},{enableHighAccuracy:true,maximumAge:15000,timeout:30000});
+  clearInterval(trkTimer);trkTimer=setInterval(()=>{if(!getTrack())stopTrack()},30000);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&getTrack())runTrack()});
+
 // ----- แกลเลอรีภาพ -----
 let GAL=[],galOpen=false,lbIdx=0,lbPh=0;
 const galPer=()=>innerWidth>700?5:2;
@@ -1416,7 +1485,7 @@ function closeLb(){$('lb').classList.remove('on');$('lbi').src=''}
 addEventListener('keydown',e=>{if(!$('lb').classList.contains('on'))return;if(e.key==='Escape')closeLb();if(e.key==='ArrowLeft')lbStep(-1);if(e.key==='ArrowRight')lbStep(1)});
 
 // ----- เริ่มทำงาน (ต้องอยู่ท้ายสุด หลังประกาศตัวแปรทั้งหมดแล้ว) -----
-setUnit(cur);load();restoreDraft();
+setUnit(cur);load();restoreDraft();loadLive();setInterval(loadLive,60000);runTrack();
 </script>
 </body>
 </html>
