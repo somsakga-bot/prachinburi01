@@ -973,7 +973,7 @@ function shoot(){
   if(photos.length>=maxPhotos())closeCam();else $('camMsg').textContent='บันทึกภาพที่ '+photos.length+' แล้ว ถ่ายต่อหรือกดปิดกล้อง';
 }
 // ----- กันรายงานซ้ำซ้อน: ผู้รายงานคนเดียวกัน ในวันเดียวกัน ที่สถานที่ชื่อเดียวกัน = ห้าม / อยู่ห่างจากจุดเดิมไม่เกิน 20 เมตร = ต้องรอ 5 นาทีหลังรายงานครั้งก่อน -----
-const DUP_M=20,DUP_WAIT=5*60*1000;
+const DUP_M=20,DUP_WAIT=2*60*1000;
 const normPlace=x=>String(x||'').replace(/\s+/g,'').toLowerCase();
 function dupOf(){
   const name=$('fName').value,pl=normPlace($('fPlace').value),today=thaiToday();
