@@ -630,7 +630,7 @@ const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Worl
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OSM'});
 L.control.layers({'ภาพดาวเทียม':sat,'แผนที่ถนน':osm}).addTo(map);
 lay=L.layerGroup().addTo(map);const liveLay=L.layerGroup().addTo(map);
-$('mapLg').innerHTML=[['org','การอบรมปล่อยแถวสายตรวจ'],['blue','ตรวจจุดเสี่ยง (ธนาคาร ร้านทอง ปั๊มน้ำมัน ฯลฯ)'],['dred','จุดตรวจ ว.43 / จุดสกัด'],['grn','stop walk & talk / ว.10 / cctv / ประวัติกลุ่มเสี่ยง / ยึดรถ / ปิดล้อม'],['pur','ตีวงสุรา'],['pink','ประชุมวิเคราะห์อาชญากรรม'],['fac','เฝ้าระวังโรงงาน 105 / 106'],['pit','บ่อขยะ/บ่อดิน/บ่อร้าง'],['sym','ตรวจสัมพันธ์'],['oth','การตรวจอื่นๆ']].map(([g,t])=>`<span><i style="background:${GCOL[g]}"></i>${t}</span>`).join('')+'<span><i class="live"></i>ตำแหน่งปัจจุบัน ร้อยเวร 20 / สายตรวจเขต (3 ชม. หลังรายงาน)</span><span class="mnote">(แผนที่แสดงหมุดย้อนหลัง 3 วัน)</span>';
+$('mapLg').innerHTML=[['org','การอบรมปล่อยแถวสายตรวจ'],['blue','ตรวจจุดเสี่ยง (ธนาคาร ร้านทอง ปั๊มน้ำมัน ฯลฯ)'],['dred','จุดตรวจ ว.43 / จุดสกัด'],['grn','stop walk & talk / ว.10 / cctv / ประวัติกลุ่มเสี่ยง / ยึดรถ / ปิดล้อม'],['pur','ตีวงสุรา'],['pink','ประชุมวิเคราะห์อาชญากรรม'],['fac','เฝ้าระวังโรงงาน 105 / 106'],['pit','บ่อขยะ/บ่อดิน/บ่อร้าง'],['sym','ตรวจสัมพันธ์'],['oth','การตรวจอื่นๆ']].map(([g,t])=>`<span><i style="background:${GCOL[g]}"></i>${t}</span>`).join('')+'<span class="mnote">(แผนที่แสดงหมุดย้อนหลัง 3 วัน)</span>';
 
 function doFocus(){if(!latestFocus)return;focusId=latestFocus.id;map.setView([latestFocus.la,latestFocus.ln],15)}
 const BACK_HTML='<svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ย้อนกลับ';
@@ -662,14 +662,13 @@ function render(){
   lay.clearLayers();
   const mm=m.filter(d=>{const t=tms(d.time);return !t||Date.now()-t<=3*864e5}); // แผนที่แสดงเฉพาะหมุดที่ปักไม่เกิน 3 วัน (ข้อมูลในชีทยังอยู่)
   const top10=new Set(mm.filter(d=>+d.lat&&+d.lng).map((d,k)=>[d,k]).sort((a,b)=>tms(b[0].time)-tms(a[0].time)||b[1]-a[1]).slice(0,10).map(x=>x[0]));
-  let latest=null;const sp=spreadV43(mm);const hid=liveHidden(m);
-  mm.forEach(d=>{if(!+d.lat||!+d.lng||hid.has(d))return;const [la,ln]=sp.get(d)||[+d.lat,+d.lng];
+  let latest=null;const sp=spreadV43(mm);
+  mm.forEach(d=>{if(!+d.lat||!+d.lng)return;const [la,ln]=sp.get(d)||[+d.lat,+d.lng];
     const pb=top10.has(d)&&pinFresh(d.time);
     if(pb&&(!latest||tms(d.time)>=tms(latest.time)))latest={id:d.id,time:d.time,lat:la,lng:ln};
     const ph=PH(d).map(p=>`<a href="${esc(p)}" target="_blank"><img src="${esc(p)}"></a>`).join('');
     L.marker([la,ln],{icon:L.divIcon({className:'',html:'<span class="pin'+(pb?' pinblink" data-t="'+esc(d.time):'')+'" style="--pc:'+pcol(d)+'"></span>',iconSize:[20,20],iconAnchor:[10,20]})}).addTo(lay)
      .bindPopup(`<div class="pop"><b>${esc(lbl(d))}</b> ${esc(d.tdetail)}<br>${esc(d.name)} (${esc(d.pos)})<br>${esc(d.place)}<br>${d.geo?'สถานที่ถ่ายภาพ: '+esc(d.geo)+'<br>':''}${esc(d.time)}<br>ผลตรวจ: ${esc(d.result)||'-'}<br>จับกุม: ${esc(d.arrest)||'-'}<br>${ph}</div>`)});
-  drawLive(m);
   latestFocus=latest?{id:latest.id,la:+latest.lat,ln:+latest.lng}:null;
   if(latestFocus&&view==='vHome'&&focusId!==latestFocus.id)doFocus();
   // กราฟสถิติผู้รายงาน: เฉพาะผู้รายงานของวันที่ปัจจุบัน (เวลาไทย)
@@ -1156,7 +1155,7 @@ async function doSave(){
   try{
     const r=await post({act:editId?'upd':'add',id:editId,rec,pw:pw()},isR?RAPI:API);
     if(!r.ok){sessionStorage.removeItem('pw');unbusy();alert(r.msg)}
-    else{localStorage.rec=rec.rec;rememberPhrases(rec);rememberPerson(rec);if(!editId)startTrack(rec);busy('กำลังอัปเดตข้อมูล...');closeForm();cur=rec.unit;await load();setUnit(cur);
+    else{localStorage.rec=rec.rec;rememberPhrases(rec);rememberPerson(rec);busy('กำลังอัปเดตข้อมูล...');closeForm();cur=rec.unit;await load();setUnit(cur);
       if(!isR&&!editId&&rec.photos.length>4){const sv=DATA.filter(d=>d.unit===rec.unit&&sameName(d.name,rec.name)&&d.rec===rec.rec).pop();if(sv&&PH(sv).length<rec.photos.length){unbusy();alert('คำเตือน: ระบบบันทึกภาพได้เพียง '+PH(sv).length+' จาก '+rec.photos.length+' ภาพ\nต้องปรับ Apps Script และหัวตารางในชีทให้รองรับภาพที่ 5-10 ก่อน');}}
       $('busyTxt').textContent='บันทึกเสร็จสมบูรณ์';$('busySub').style.display='none';$('busy').classList.add('ok');await new Promise(r=>setTimeout(r,1000))}
   }catch(x){unbusy();alert('บันทึกไม่สำเร็จ ตรวจสอบสัญญาณอินเทอร์เน็ต')}
@@ -1489,7 +1488,7 @@ function closeLb(){$('lb').classList.remove('on');$('lbi').src=''}
 addEventListener('keydown',e=>{if(!$('lb').classList.contains('on'))return;if(e.key==='Escape')closeLb();if(e.key==='ArrowLeft')lbStep(-1);if(e.key==='ArrowRight')lbStep(1)});
 
 // ----- เริ่มทำงาน (ต้องอยู่ท้ายสุด หลังประกาศตัวแปรทั้งหมดแล้ว) -----
-setUnit(cur);load();restoreDraft();loadLive();setInterval(loadLive,60000);runTrack();
+setUnit(cur);load();restoreDraft();stopTrack();
 </script>
 </body>
 </html>
