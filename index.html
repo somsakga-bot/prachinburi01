@@ -273,7 +273,12 @@ section.s-race{border-color:#d35400}
 #tR th{background:#fbeee6;font-size:.7rem;vertical-align:bottom}
 #tR td.c-lbl,#tR th.c-lbl{text-align:left;min-width:150px;position:sticky;left:0;background:#fff;z-index:1}
 #tR th.c-lbl{background:#fbeee6}
-#tR th.c-col{color:#0b3d91}
+#tR{table-layout:fixed}
+#tR th.c-col{color:#0b3d91;width:34px;min-width:34px;vertical-align:bottom;padding:4px 1px;height:120px}
+#tR th.c-col .vtx{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;display:inline-block;line-height:1.1;color:#0b3d91;font-weight:700}
+#tR td.c-lbl,#tR th.c-lbl{width:120px;min-width:120px}
+#tR .c-tot{width:34px}
+@media print{#tR th.c-col{height:100px}#tR td.c-lbl,#tR th.c-lbl{width:84px;min-width:0}}
 #tR .c-tot{color:#e00000;font-weight:700}
 #tR tr.tot td{border-top:2px solid #e00000;color:#e00000;font-weight:700;background:#fff8f2}
 #tR tr.grp td{background:#f7f7f7;font-weight:700}
@@ -1365,7 +1370,7 @@ function renderRace(){
   const ft=list=>{let t=0;list.forEach(r=>{if(rFresh(r)){const x=tms(r.time);if(x>t)t=x}});return t};
   const cell=(list,cls,style)=>{const t=ft(list);return `<td class="${cls||''}${rblC(t)}"${rbl(t)}${style?` style="${style}"`:''}>${list.length}</td>`};
   const sumCell=(list,cls)=>{const t=ft(list);return `<td class="${cls||''}${rblC(t)}"${rbl(t)}>${rsum(list)}</td>`};
-  let h='<tr><th class="c-lbl">หัวข้อ</th>'+labels.map(l=>{const t=ft(sel(l));return `<th class="c-col${rblC(t)}"${rbl(t)}>${esc(u?shortRankName(l):l)}</th>`}).join('')+'<th class="c-tot">รวม</th></tr>';
+  let h='<tr><th class="c-lbl">หัวข้อ</th>'+labels.map(l=>{const t=ft(sel(l));return `<th class="c-col${rblC(t)}"${rbl(t)}><span class="vtx">${esc(u?shortRankName(l):l)}</span></th>`}).join('')+'<th class="c-tot">รวม</th></tr>';
   const lab=(txt,ks,c,extra)=>{const t=ft(sel(null,ks));return `<td class="c-lbl${rblC(t)}"${rbl(t)} style="color:${c};${extra||''}">${txt}</td>`};
   RG.forEach(([g,c,subs])=>{
     const its=RITEMS.filter(it=>it.g===g),ks=its.map(it=>it.key);
